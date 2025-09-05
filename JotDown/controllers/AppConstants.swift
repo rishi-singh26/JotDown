@@ -10,6 +10,8 @@ import Foundation
 class AppConstants {
     static let width = 600
     static let height = 450
+    static let minWidth = 400
+    static let minHeight = 300
     static let appName = "JotDown"
     static let shortcutName = "JotDown Send to Notes"
     static let shortcutURL = "https://www.icloud.com/shortcuts/d31dafba93f742e68c9ff15c18bc70bc"

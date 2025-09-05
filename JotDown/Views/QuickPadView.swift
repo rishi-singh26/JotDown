@@ -67,46 +67,60 @@ struct QuickPadView: View {
     var body: some View {
         VStack(spacing: 0) {
             // Header
-            if !isWindow {
-                HStack {
-                    Spacer()
-                    Text(AppConstants.appName)
-                        .font(.headline)
-                        .fontWeight(.semibold)
-                    
-                    Spacer()
-                }
-                .padding(.top, 10)
-            }
+//            if !isWindow {
+//                HStack {
+//                    Spacer()
+//                    Text(AppConstants.appName)
+//                        .font(.headline)
+//                        .fontWeight(.semibold)
+//                    
+//                    Spacer()
+//                }
+//                .padding(.top, 10)
+//            }
             
             // Text Editor
             VStack(alignment: .leading, spacing: 8) {
-                ScrollView {
-                    TextEditor(text: $controller.noteText)
-                        .focused($isTextFieldFocused)
-                        .font(textFont)
-                        .scrollContentBackground(.hidden)
-                        .frame(minHeight: 180)
-                        .onAppear {
-                            isTextFieldFocused = true
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        TextEditor(text: $controller.noteText)
+                            .focused($isTextFieldFocused)
+                            .font(textFont)
+                            .scrollContentBackground(.hidden)
+                            .frame(minHeight: 180)
+                            .id("TextEditorBottom") // Anchor for scrolling
+                            .onAppear {
+                                isTextFieldFocused = true
+                            }
+                            .onChange(of: controller.noteText) { _, newValue in
+                                updateWordCount()
+                                
+                                if newValue.hasSuffix("\n") {
+                                    DispatchQueue.main.async {
+                                        proxy.scrollTo("TextEditorBottom", anchor: .bottom)
+                                    }
+                                }
+                            }
+                    }
+                    .onAppear {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            proxy.scrollTo("TextEditorBottom", anchor: .bottom)
                         }
-                        .onChange(of: controller.noteText) { _, newValue in
-                            updateWordCount()
-                        }
+                    }
                 }
-                .background(background)
-                .cornerRadius(8)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(Color.secondary.opacity(0.3), lineWidth: 1)
-                )
+                .background(background, in: .rect(cornerRadius: 6))
+//                .overlay(
+//                    RoundedRectangle(cornerRadius: 6)
+//                        .stroke(Color.secondary.opacity(0.3), lineWidth: 1)
+//                )
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.bottom, 12)
+            .padding(.top, isWindow ? 4 : 20)
             
             // Status and Actions
             VStack(spacing: 12) {
-                HStack {
+                HStack(spacing: 12) {
                     Text(statusMessage.rawValue)
                         .font(.caption)
                         .foregroundColor(messageColor)
@@ -116,40 +130,22 @@ struct QuickPadView: View {
                     Text("\(wordCount) words")
                         .font(.caption)
                         .foregroundColor(.secondary)
-                }
-                
-                HStack(spacing: 12) {
-                    if !isWindow {
-                        Group {
-                            Button("Quit  ⌘ Q") {
-                                onQuit()
-                            }
-                            .buttonStyle(.borderless)
-                            
-                            Divider()
-                                .frame(height: 15)
+                    
+                    Divider()
+                        .frame(height: 15)
+                    
+                    Menu {
+                        if isWindow {
+                            Button("Pin/Unpin  ⌘P", action: togglePin)
                         }
+                        Button("Preferences  ⌘,", action: openSettings)
+                        Button("Quit  ⌘Q", action: onQuit)
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .padding(6)
+                            .background(.gray.opacity(0.5), in: .rect(cornerRadius: 8))
                     }
-                    
-                    Button("Preferences  ⌘ ,") {
-                        openSettings()
-                    }
-                    .buttonStyle(.borderless)
-                    
-                    if isWindow {
-                        Group {
-                            Divider()
-                                .frame(height: 15)
-                            
-                            Button("Pin/Unpin  ⌘ P") {
-                                togglePin()
-                            }
-                            .keyboardShortcut("p", modifiers: [.command])
-                            .buttonStyle(.borderless)
-                        }
-                    }
-                    
-                    Spacer()
+                    .buttonStyle(.plain)
                     
                     Button("Send to Notes  ⌘ S") {
                         sendToNotes()
@@ -159,8 +155,7 @@ struct QuickPadView: View {
                     .foregroundStyle(.white)
                     .padding(.vertical, 5)
                     .padding(.horizontal, 14)
-                    .background(.accent)
-                    .cornerRadius(8)
+                    .background(.accent, in: .rect(cornerRadius: 8))
                     .disabled(isNoteEmpty || isLoading)
                     .overlay(
                         Group {
@@ -175,6 +170,7 @@ struct QuickPadView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
         }
+        .frame(minWidth: CGFloat(AppConstants.minWidth), minHeight: CGFloat(AppConstants.minHeight))
     }
     
     private func selectAllText() {

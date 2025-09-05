@@ -16,7 +16,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var popover: NSPopover!
     
     var settingsWindowController: SettingsWindowController?
+    
     var jotDownWindowController: NSWindowController?
+    var isPinnedToTop = false // Track JotDown window pinned state
+    var lastJotDownWindowOrigin: NSPoint?
+    var lastJotDownWindowSize: NSSize?
     
     var updaterController: SPUStandardUpdaterController?
     
@@ -141,23 +145,6 @@ extension AppDelegate {
         // print("📝 Opening QuickPad Window...")
         
         if jotDownWindowController == nil {
-            // Track pinned state
-            var isPinnedToTop = false
-            
-            // Define toggle pin action
-            let togglePinToTop: () -> Void = { [weak self] in
-                guard let window = self?.jotDownWindowController?.window else { return }
-                isPinnedToTop.toggle()
-                
-                if isPinnedToTop {
-                    window.level = .floating
-                    // print("📌 Window pinned to top")
-                } else {
-                    window.level = .normal
-                    // print("📍 Window unpinned")
-                }
-            }
-            
             let quickPadView = QuickPadView(
                 onQuit: { [weak self] in
                     self?.quitApp()
@@ -165,7 +152,9 @@ extension AppDelegate {
                 openSettings: { [weak self] in
                     self?.openSettingsWindow()
                 },
-                togglePin: togglePinToTop,
+                togglePin: { [weak self] in
+                    self?.togglePinToTop()
+                },
                 isWindow: true,
             )
             
@@ -177,9 +166,16 @@ extension AppDelegate {
             window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
             window.titleVisibility = .hidden
             window.titlebarAppearsTransparent = true
-            window.setContentSize(NSSize(width: AppConstants.width, height: AppConstants.height))
+            window.minSize = NSSize(width: AppConstants.width, height: AppConstants.height)
             window.isReleasedWhenClosed = false
-            window.center()
+            
+            // Use saved size and origin or fallback
+            if let origin = lastJotDownWindowOrigin, let size = lastJotDownWindowSize {
+                window.setFrame(NSRect(origin: origin, size: size), display: true)
+            } else {
+                window.setContentSize(NSSize(width: AppConstants.width, height: AppConstants.height))
+                window.center()
+            }
             
             // Make window translucent START
             window.isOpaque = false
@@ -239,6 +235,10 @@ extension AppDelegate {
     
     @objc func jotDownWindowWillClose(_ notification: Notification) {
         // print("🛑 QuickPad Window will close - cleaning up...")
+        if let window = jotDownWindowController?.window {
+            lastJotDownWindowOrigin = window.frame.origin
+            lastJotDownWindowSize = window.frame.size
+        }
         
         NotificationCenter.default.removeObserver(
             self,
@@ -252,6 +252,19 @@ extension AppDelegate {
         }
         
         jotDownWindowController = nil
+    }
+    
+    @objc func togglePinToTop() {
+        guard let window = self.jotDownWindowController?.window else { return }
+        self.isPinnedToTop.toggle()
+        
+        if self.isPinnedToTop {
+            window.level = .floating
+            // print("📌 Window pinned to top")
+        } else {
+            window.level = .normal
+            // print("📍 Window unpinned")
+        }
     }
 }
 
@@ -377,6 +390,11 @@ extension AppDelegate {
         let openSettingsWindowItem = NSMenuItem(title: "Open Settings Window", action: #selector(openSettingsWindow), keyEquivalent: ",")
         openSettingsWindowItem.target = self
         windowMenu.addItem(openSettingsWindowItem)
+        
+        windowMenu.addItem(NSMenuItem.separator())
+        let pinJotDownToTop = NSMenuItem(title: "Pin/Unpin JotDown Window to Top", action: #selector(togglePinToTop), keyEquivalent: "p")
+        openSettingsWindowItem.target = self
+        windowMenu.addItem(pinJotDownToTop)
         
         // Tell NSApp to manage this as the window menu (enables automatic window list)
         NSApp.windowsMenu = windowMenu

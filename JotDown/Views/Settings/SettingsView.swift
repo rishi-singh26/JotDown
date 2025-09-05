@@ -106,11 +106,12 @@ struct SettingsView: View {
             
             MacCustomSection(header: "Updates Management") {
                 HStack {
-                    HStack(alignment: .center) {
-                        Toggle("Check for updates automatically", isOn: $controller.autoCheckForUpdates)
-                        .toggleStyle(.checkbox)
-                        .help("Check for updates automatically")
-                    }
+                    //HStack(alignment: .center) {
+                    //    Toggle("Check for updates automatically", isOn: $controller.autoCheckForUpdates)
+                    //    .toggleStyle(.checkbox)
+                    //    .help("Check for updates automatically")
+                    //}
+                    Text("Check for updates")
                     Spacer()
                     
                     Button("Check now") {
