@@ -222,8 +222,7 @@ extension AppDelegate {
         }
         
         jotDownWindowController?.showWindow(nil)
-        jotDownWindowController?.window?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        bringToFront(jotDownWindowController?.window)
     }
     
     @objc func jotDownWindowWillClose(_ notification: Notification) {
@@ -284,11 +283,7 @@ extension AppDelegate {
         showInDock()
         
         settingsWindowController?.showWindow(nil)
-        settingsWindowController?.window?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
-        
-        // explicitly order window to front regardless of state:
-        settingsWindowController?.window?.orderFrontRegardless()
+        bringToFront(settingsWindowController?.window)
     }
     
     @objc func settingsWindowWillClose(_ notification: Notification) {
@@ -313,6 +308,21 @@ extension AppDelegate {
 
 // MARK: - Dock Visibility Management
 extension AppDelegate {
+    /// Puts the window above other apps and gives it keyboard focus
+    private func bringToFront(_ window: NSWindow?) {
+        guard let window else { return }
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
+        
+        // macOS can ignore activation requested while the app is still becoming a Dock app
+        DispatchQueue.main.async {
+            guard window.isVisible else { return }
+            NSApp.activate(ignoringOtherApps: true)
+            window.makeKeyAndOrderFront(nil)
+        }
+    }
+    
     private func showInDock() {
         // print("🔍 Showing app in dock...")
         NSApp.setActivationPolicy(.regular)
