@@ -8,32 +8,43 @@
 import Foundation
 import ServiceManagement
 
-class LaunchAtLoginManager {
-    static let shared = LaunchAtLoginManager()
-    
-    func setLaunchAtLogin(enabled: Bool) {
+protocol LoginItemService {
+    var status: SMAppService.Status { get }
+    func register() throws
+    func unregister() throws
+}
+
+extension SMAppService: LoginItemService {}
+
+/// The system's login item status is the only source of truth
+@MainActor
+final class LaunchAtLoginManager: ObservableObject {
+    @Published private(set) var status: SMAppService.Status
+
+    private let service: any LoginItemService
+
+    init(service: any LoginItemService = SMAppService.mainApp) {
+        self.service = service
+        self.status = service.status
+    }
+
+    var isEnabled: Bool { status == .enabled }
+    var requiresApproval: Bool { status == .requiresApproval }
+
+    func refresh() {
+        status = service.status
+    }
+
+    func setEnabled(_ enabled: Bool) {
         do {
             if enabled {
-                try SMAppService.mainApp.register()
-                print("✅ Registered for launch at login")
+                try service.register()
             } else {
-                try SMAppService.mainApp.unregister()
-                print("🚫 Unregistered from launch at login")
+                try service.unregister()
             }
         } catch {
             print("⚠️ Failed to change launch at login status: \(error)")
         }
-    }
-    
-    func isLaunchAtLoginEnabled() -> Bool {
-        return SMAppService.mainApp.status == .enabled
-    }
-    
-    func initialSetup() {
-        // At app launch, check if the app is set to launch at login and reflect the same in the settings
-        let isEnabled = isLaunchAtLoginEnabled()
-        AppController.shared.launchAtLogin = isEnabled;
-
+        refresh()
     }
 }
-

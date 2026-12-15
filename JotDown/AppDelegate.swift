@@ -11,7 +11,17 @@ import KeyboardShortcuts
 import Sparkle
 
 @main
+@MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate // held weakly by NSApplication
+        withExtendedLifetime(delegate) {
+            app.run()
+        }
+    }
+    
     var statusItem: NSStatusItem!
     var popover: NSPopover!
     
@@ -19,14 +29,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     var jotDownWindowController: NSWindowController?
     var isPinnedToTop = false // Track JotDown window pinned state
-    var lastJotDownWindowOrigin: NSPoint?
-    var lastJotDownWindowSize: NSSize?
     
     var updaterController: SPUStandardUpdaterController?
     
     func applicationDidFinishLaunching(_ notification: Notification) {
         updaterController = SPUStandardUpdaterController(
-            startingUpdater: true,
+            startingUpdater: !AppEnvironment.isTesting,
             updaterDelegate: nil,
             userDriverDelegate: nil
         )
@@ -36,21 +44,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Hide dock icon (this is crucial for menu bar apps)
         NSApp.setActivationPolicy(.accessory)
         
-        // Close any default windows that might have been created
-        for window in NSApp.windows {
-            window.close()
-        }
+        // The status item and popover must exist before a hotkey can use them
+        setupStatusItem()
+        setupPopover()
         
         // Setup keyboard shortcut
         setupKeyboardShortcuts()
-        
-        // Delay status item creation slightly to ensure menu bar is ready
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            self.setupStatusItem()
-            self.setupPopover()
-        }
-        
-        LaunchAtLoginManager.shared.initialSetup()
     }
     
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
@@ -66,7 +65,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.terminate(nil)
     }
     
-    @IBAction func checkForUpdates(_ sender: Any) {
+    func checkForUpdates(_ sender: Any) {
         updaterController?.checkForUpdates(sender)
     }
 }
@@ -163,19 +162,11 @@ extension AppDelegate {
                 contentViewController: hostingController
             )
             window.title = AppConstants.appName
-            window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
+            window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             window.titleVisibility = .hidden
             window.titlebarAppearsTransparent = true
             window.minSize = NSSize(width: AppConstants.width, height: AppConstants.height)
             window.isReleasedWhenClosed = false
-            
-            // Use saved size and origin or fallback
-            if let origin = lastJotDownWindowOrigin, let size = lastJotDownWindowSize {
-                window.setFrame(NSRect(origin: origin, size: size), display: true)
-            } else {
-                window.setContentSize(NSSize(width: AppConstants.width, height: AppConstants.height))
-                window.center()
-            }
             
             // Make window translucent START
             window.isOpaque = false
@@ -210,7 +201,14 @@ extension AppDelegate {
             window.contentView = visualEffectView
             // Make window translucent END
             
+            // Restore the saved size and position, or fall back to the default
+            window.setContentSize(NSSize(width: AppConstants.width, height: AppConstants.height))
+            window.center()
+            window.setFrameUsingName(AppEnvironment.windowAutosaveName)
+            window.setFrameAutosaveName(AppEnvironment.windowAutosaveName)
+            
             jotDownWindowController = NSWindowController(window: window)
+            jotDownWindowController?.shouldCascadeWindows = false
             
             NotificationCenter.default.addObserver(
                 self,
@@ -228,17 +226,14 @@ extension AppDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
     
-    @objc func closeJotDownWindow() {
-        // print("🛑 Closing QuickPad Window...")
-        jotDownWindowController?.window?.performClose(nil)
-    }
-    
     @objc func jotDownWindowWillClose(_ notification: Notification) {
         // print("🛑 QuickPad Window will close - cleaning up...")
         if let window = jotDownWindowController?.window {
-            lastJotDownWindowOrigin = window.frame.origin
-            lastJotDownWindowSize = window.frame.size
+            window.saveFrame(usingName: AppEnvironment.windowAutosaveName)
+            window.setFrameAutosaveName("") // free the name for the next window
         }
+        // The next window starts unpinned
+        isPinnedToTop = false
         
         NotificationCenter.default.removeObserver(
             self,
@@ -314,11 +309,6 @@ extension AppDelegate {
         // Clean up the window controller
         settingsWindowController = nil
     }
-    
-    @objc func closeSettingsWindow() {
-        // print("🛑 Closing Settings Window...")
-        settingsWindowController?.window?.performClose(nil)
-    }
 }
 
 // MARK: - Dock Visibility Management
@@ -383,17 +373,14 @@ extension AppDelegate {
         windowMenu.addItem(NSMenuItem.separator())
         
         // Custom window menu items for your app
-        let openJotDownWindowItem = NSMenuItem(title: "Open \(AppConstants.appName) Window", action: #selector(openJotDownWindow), keyEquivalent: KeyboardShortcuts.Name.toggleJotDownWindow.rawValue)
+        let openJotDownWindowItem = NSMenuItem(title: "Open \(AppConstants.appName) Window", action: #selector(openJotDownWindow), keyEquivalent: "")
         openJotDownWindowItem.target = self
+        openJotDownWindowItem.setShortcut(for: .toggleJotDownWindow)
         windowMenu.addItem(openJotDownWindowItem)
-        
-        let openSettingsWindowItem = NSMenuItem(title: "Open Settings Window", action: #selector(openSettingsWindow), keyEquivalent: ",")
-        openSettingsWindowItem.target = self
-        windowMenu.addItem(openSettingsWindowItem)
         
         windowMenu.addItem(NSMenuItem.separator())
         let pinJotDownToTop = NSMenuItem(title: "Pin/Unpin JotDown Window to Top", action: #selector(togglePinToTop), keyEquivalent: "p")
-        openSettingsWindowItem.target = self
+        pinJotDownToTop.target = self
         windowMenu.addItem(pinJotDownToTop)
         
         // Tell NSApp to manage this as the window menu (enables automatic window list)

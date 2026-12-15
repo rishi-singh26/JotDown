@@ -9,53 +9,37 @@ import Foundation
 import Combine
 import SwiftUI
 
-class AppController: ObservableObject {
-    static let shared = AppController() // Singleton instance
-    
+@MainActor
+final class AppController: ObservableObject {
+    static let shared = AppController(defaults: AppEnvironment.defaults) // Singleton instance
+
     // MARK: - Note text
-    @AppStorage(AppConstants.Keys.quickPadDraft)
-    var noteText: String = ""
-    
+    @AppStorage var noteText: String
+
     // MARK: - Settings properties
-    @AppStorage(AppConstants.Keys.launchAtLogin)
-    var launchAtLogin: Bool = false {
-        didSet {
-            LaunchAtLoginManager.shared.setLaunchAtLogin(enabled: launchAtLogin)
-        }
-    }
-    
-    @AppStorage(AppConstants.Keys.monospaced)
-    var monospaced: Bool = false
-    
-    @AppStorage(AppConstants.Keys.fontSize)
-    var fontSize: Double = 15.0
-    
-    @AppStorage(AppConstants.Keys.windowTranslucent)
-    var isWindowTranslucent: Bool = false
-    
-    @AppStorage(AppConstants.Keys.popupTranslucent)
-    var isPopupTranslucent: Bool = false
-    
+    @AppStorage var monospaced: Bool
+    @AppStorage var fontSize: Double
+    @AppStorage var isWindowTranslucent: Bool
+    @AppStorage var isPopupTranslucent: Bool
+
     // MARK: - Shortcut setup properties
-    @AppStorage(AppConstants.Keys.shortcutVerified)
-    var isShortcutVerified: Bool = false {
+    @AppStorage var isShortcutVerified: Bool {
         didSet {
             if isShortcutVerified == false {
                 useShortcutToSave = false
             }
         }
     }
-    
-    @AppStorage(AppConstants.Keys.useShortcutToSave)
-    var useShortcutToSave: Bool = false
-    
-    // MARK: - AppleScript permission to Apple Notes setup
-    @AppStorage(AppConstants.Keys.notesPermissionStatus)
-    var hasNotesPermission: Bool = false
-    
-    // MARK: - Auto check for updates setup
-    @AppStorage(AppConstants.Keys.autoCheckForUpdates)
-    var autoCheckForUpdates: Bool = true
-    
-    private init() {}
+
+    @AppStorage var useShortcutToSave: Bool
+
+    init(defaults: UserDefaults) {
+        _noteText = AppStorage(wrappedValue: "", AppConstants.Keys.quickPadDraft, store: defaults)
+        _monospaced = AppStorage(wrappedValue: false, AppConstants.Keys.monospaced, store: defaults)
+        _fontSize = AppStorage(wrappedValue: 15.0, AppConstants.Keys.fontSize, store: defaults)
+        _isWindowTranslucent = AppStorage(wrappedValue: false, AppConstants.Keys.windowTranslucent, store: defaults)
+        _isPopupTranslucent = AppStorage(wrappedValue: false, AppConstants.Keys.popupTranslucent, store: defaults)
+        _isShortcutVerified = AppStorage(wrappedValue: false, AppConstants.Keys.shortcutVerified, store: defaults)
+        _useShortcutToSave = AppStorage(wrappedValue: false, AppConstants.Keys.useShortcutToSave, store: defaults)
+    }
 }
