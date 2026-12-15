@@ -16,8 +16,8 @@ final class ShortcutVerifier: ObservableObject {
     private let controller: AppController
     private let scripts: AppleScriptManager
 
-    init(controller: AppController = .shared, scripts: AppleScriptManager = AppleScriptManager()) {
-        self.controller = controller
+    init(controller: AppController? = nil, scripts: AppleScriptManager = AppleScriptManager()) {
+        self.controller = controller ?? .shared
         self.scripts = scripts
     }
 

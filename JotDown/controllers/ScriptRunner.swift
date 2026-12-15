@@ -71,9 +71,10 @@ struct OSAScriptRunner: ScriptRunning {
             try? inputPipe.fileHandleForWriting.close()
         }
 
-        // Output of these scripts is tiny, so reading the pipes one after the other cannot deadlock
-        let errorData = errorPipe.fileHandleForReading.readDataToEndOfFile()
+        // Both pipes are drained at once, so a script with a lot of output cannot block
+        let errorOutput = PipeOutput(errorPipe)
         let outputData = outputPipe.fileHandleForReading.readDataToEndOfFile()
+        let errorData = errorOutput.wait()
         process.waitUntilExit()
 
         guard process.terminationStatus == 0 else {
@@ -83,5 +84,24 @@ struct OSAScriptRunner: ScriptRunning {
         var output = String(decoding: outputData, as: UTF8.self)
         if output.hasSuffix("\n") { output.removeLast() } // added by osascript
         return output
+    }
+}
+
+/// Reads a pipe to its end on another queue
+private final class PipeOutput: @unchecked Sendable {
+    private let finished = DispatchSemaphore(value: 0)
+    private var data = Data()
+
+    init(_ pipe: Pipe) {
+        let handle = pipe.fileHandleForReading
+        DispatchQueue.global(qos: .userInitiated).async {
+            self.data = handle.readDataToEndOfFile()
+            self.finished.signal()
+        }
+    }
+
+    func wait() -> Data {
+        finished.wait()
+        return data
     }
 }
