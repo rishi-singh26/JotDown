@@ -1,0 +1,27 @@
+//
+//  AppConstants.swift
+//  JotDown
+//
+//  Created by Rishi Singh on 23/06/25.
+//
+
+import Foundation
+
+class AppConstants {
+    static let width = 600
+    static let height = 450
+    static let minWidth = 400
+    static let minHeight = 300
+    static let appName = "JotDown"
+
+    enum Keys {
+        static let quickPadDraft = "QuickPadDraft"
+        static let monospaced = "monospaced"
+        static let fontSize = "fontSize"
+        static let windowTranslucent = "windowTranslucent"
+        static let popupTranslucent = "popupTranslucent"
+        static let shortcutVerified = "shortcutVerified"
+        static let useShortcutToSave = "useShortcutToSave"
+        static let defaultDestination = "defaultDestination"
+    }
+}
