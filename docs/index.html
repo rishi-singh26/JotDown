@@ -39,7 +39,8 @@
     <script src="./site.js" defer></script>
 </head>
 <body>
-<div class="page">
+<div class="page" id="top">
+<a class="skip-link" href="#main">Skip to content</a>
 
 <!-- Header -->
 <header class="site-header">
@@ -56,14 +57,14 @@
 </a>
 <a class="shift-btn-style header-download" href="https://rishisstore.gumroad.com/l/jotdown">
 <img class="button-left-icon jd-ic-onink" src="./assets/icons/apple.logo.light.svg" alt="">
-<span class="button-text">Download for Mac</span>
+<span class="button-text">Download<span class="jd-hide-xxs"> for Mac</span></span>
 <img class="button-right-icon jd-ic-onink" src="./assets/icons/arrow.right.light.svg" alt="">
 </a>
 </div>
 </div>
 </header>
 
-<main id="top">
+<main id="main" tabindex="-1">
 
 <!-- Hero -->
 <section class="hero">
@@ -131,7 +132,7 @@ Watch the demo
 <p class="eyebrow">Features</p>
 <h2 class="section-title">Small app, nothing in your way</h2>
 </div>
-<ul class="feature-grid">
+<ul class="feature-grid" role="list">
 <li class="feature-card">
 <span class="jd-icon feature-badge"><img class="feature-icon" src="./assets/icons/keyboard.svg" alt=""></span>
 <h3 class="feature-title">Custom hotkeys</h3>
@@ -183,36 +184,48 @@ Watch the demo
 <h2 class="section-title">Watch JotDown at work</h2>
 </div>
 <div class="video-grid">
-<a class="video-tile video-card" href="./assets/JotDownPreview.mp4" data-video="./assets/JotDownPreview.mp4">
+<div class="video-item">
+<a class="video-tile video-card" href="./assets/JotDownPreview.mp4" data-video="./assets/JotDownPreview.mp4" data-label="JotDown in action video">
 <span class="video-frame" data-video-frame>
 <img class="video-poster" src="./assets/JotDownPreviewThumbnail.png" alt="">
 <span class="play-button"><span class="play-triangle" aria-hidden="true"></span></span>
 </span>
 <span class="video-caption">
-<span class="video-title">JotDown in action</span>
+<span class="video-title"><span class="sr-only">Play video: </span>JotDown in action</span>
 <span class="video-subtitle">From menu bar to Apple Notes</span>
 </span>
 </a>
-<a class="video-tile video-card" href="./assets/ShortcutsSetup.mp4" data-video="./assets/ShortcutsSetup.mp4">
+<details class="video-description">
+<summary>What “JotDown in action” shows</summary>
+<p>With Apple Notes open on an empty JotDown folder, pressing ⌘⇧J opens the JotDown popup. “This is a test” is typed and ⌘S is pressed. JotDown shows “Saved to Notes” and the new note appears in the folder.</p>
+</details>
+</div>
+<a class="video-tile video-card" href="./assets/ShortcutsSetup.mp4" data-video="./assets/ShortcutsSetup.mp4" data-label="Shortcuts setup video">
 <span class="video-frame" data-video-frame>
 <img class="video-poster" src="./assets/ShortcutSetupThumbnail.png" alt="">
 <span class="play-button"><span class="play-triangle" aria-hidden="true"></span></span>
 </span>
 <span class="video-caption">
-<span class="video-title">Shortcuts setup</span>
+<span class="video-title"><span class="sr-only">Play video: </span>Shortcuts setup</span>
 <span class="video-subtitle">Save without opening Notes</span>
 </span>
 </a>
-<a class="video-tile video-card" href="./assets/EditorSettings.mp4" data-video="./assets/EditorSettings.mp4">
+<div class="video-item">
+<a class="video-tile video-card" href="./assets/EditorSettings.mp4" data-video="./assets/EditorSettings.mp4" data-label="Editor settings video">
 <span class="video-frame" data-video-frame>
 <img class="video-poster" src="./assets/EditorSettingsThumbnail.png" alt="">
 <span class="play-button"><span class="play-triangle" aria-hidden="true"></span></span>
 </span>
 <span class="video-caption">
-<span class="video-title">Editor settings</span>
+<span class="video-title"><span class="sr-only">Play video: </span>Editor settings</span>
 <span class="video-subtitle">Fonts, sizes and preferences</span>
 </span>
 </a>
+<details class="video-description">
+<summary>What “Editor settings” shows</summary>
+<p>The Settings window sits beside the JotDown window, where “This is some text” is typed. Turning the Monospaced setting off and on changes the editor’s font. The JotDown window is then pinned and dragged over Settings, and stays on top.</p>
+</details>
+</div>
 </div>
 </section>
 
@@ -223,15 +236,15 @@ Watch the demo
 <div class="setup-heading"><img class="jd-icon jd-ic-text setup-icon" src="./assets/icons/shortcuts.svg" alt=""><p class="eyebrow">Shortcuts setup · optional</p></div>
 <h2 class="setup-title">Keep Apple Notes closed while you save</h2>
 <p class="setup-lead">By default, sending a note launches Apple Notes in the background. Add the JotDown shortcut and notes go straight in, without the app opening.</p>
-<ol class="step-list">
-<li class="step"><span class="step-number">1</span><span class="step-text">Open JotDown Settings with <kbd class="step-kbd">⌘,</kbd></span></li>
-<li class="step"><span class="step-number">2</span><span class="step-text">Go to the Shortcuts tab</span></li>
-<li class="step"><span class="step-number">3</span><span class="step-text">Click Add Shortcut. In the Shortcuts app, add it without changing its name</span></li>
-<li class="step"><span class="step-number">4</span><span class="step-text">Verify the shortcut setup in JotDown</span></li>
-<li class="step"><span class="step-number-done">5</span><span class="step-text">You're ready to go</span></li>
+<ol class="step-list" role="list">
+<li class="step"><span class="step-number" aria-hidden="true">1</span><span class="step-text">Open JotDown Settings with <kbd class="step-kbd">⌘,</kbd></span></li>
+<li class="step"><span class="step-number" aria-hidden="true">2</span><span class="step-text">Go to the Shortcuts tab</span></li>
+<li class="step"><span class="step-number" aria-hidden="true">3</span><span class="step-text">Click Add Shortcut. In the Shortcuts app, add it without changing its name</span></li>
+<li class="step"><span class="step-number" aria-hidden="true">4</span><span class="step-text">Verify the shortcut setup in JotDown</span></li>
+<li class="step"><span class="step-number-done" aria-hidden="true">5</span><span class="step-text">You're ready to go</span></li>
 </ol>
 </div>
-<a data-video-frame class="video-tile setup-video" href="./assets/ShortcutsSetup.mp4" data-video="./assets/ShortcutsSetup.mp4" aria-label="Watch the Shortcuts setup video">
+<a data-video-frame class="video-tile setup-video" href="./assets/ShortcutsSetup.mp4" data-video="./assets/ShortcutsSetup.mp4" aria-label="Watch the Shortcuts setup video" data-label="Shortcuts setup video">
 <img class="video-poster" src="./assets/ShortcutSetupThumbnail.png" alt="">
 <span class="play-button"><span class="play-triangle" aria-hidden="true"></span></span>
 </a>
