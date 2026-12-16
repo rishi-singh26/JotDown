@@ -1,0 +1,62 @@
+//
+//  MainMenuBuilder.swift
+//  JotDown
+//
+
+import AppKit
+import KeyboardShortcuts
+
+/// The menus which give the app its keyboard shortcuts
+@MainActor
+enum MainMenuBuilder {
+    static func install(for delegate: AppDelegate) {
+        let mainMenu = NSMenu()
+
+        // App menu
+        let appMenu = addSubmenu(to: mainMenu, title: "")
+        let settingsItem = NSMenuItem(title: "Preferences", action: #selector(AppDelegate.openSettingsWindow), keyEquivalent: ",")
+        settingsItem.target = delegate
+        appMenu.addItem(settingsItem)
+        appMenu.addItem(NSMenuItem.separator())
+        let quitItem = NSMenuItem(title: "Quit \(AppConstants.appName)", action: #selector(AppDelegate.quitApp), keyEquivalent: "q")
+        quitItem.target = delegate
+        appMenu.addItem(quitItem)
+
+        // Edit menu with standard shortcuts
+        let editMenu = addSubmenu(to: mainMenu, title: "Edit")
+        editMenu.addItem(NSMenuItem(title: "Undo", action: Selector(("undo:")), keyEquivalent: "z"))
+        editMenu.addItem(NSMenuItem(title: "Redo", action: Selector(("redo:")), keyEquivalent: "Z"))
+        editMenu.addItem(NSMenuItem.separator())
+        editMenu.addItem(NSMenuItem(title: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x"))
+        editMenu.addItem(NSMenuItem(title: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c"))
+        editMenu.addItem(NSMenuItem(title: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v"))
+        editMenu.addItem(NSMenuItem.separator())
+        editMenu.addItem(NSMenuItem(title: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"))
+
+        // Window menu
+        let windowMenu = addSubmenu(to: mainMenu, title: "Window")
+        windowMenu.addItem(NSMenuItem(title: "Minimize", action: #selector(NSWindow.miniaturize(_:)), keyEquivalent: "m"))
+        windowMenu.addItem(NSMenuItem(title: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
+        windowMenu.addItem(NSMenuItem.separator())
+        let openWindowItem = NSMenuItem(title: "Open \(AppConstants.appName) Window", action: #selector(AppDelegate.openJotDownWindow), keyEquivalent: "")
+        openWindowItem.target = delegate
+        openWindowItem.setShortcut(for: .toggleJotDownWindow)
+        windowMenu.addItem(openWindowItem)
+        windowMenu.addItem(NSMenuItem.separator())
+        let pinItem = NSMenuItem(title: "Pin/Unpin JotDown Window to Top", action: #selector(AppDelegate.togglePinToTop), keyEquivalent: "p")
+        pinItem.target = delegate
+        windowMenu.addItem(pinItem)
+
+        // Tell NSApp to manage this as the window menu (enables automatic window list)
+        NSApp.windowsMenu = windowMenu
+        NSApp.mainMenu = mainMenu
+    }
+
+    private static func addSubmenu(to menu: NSMenu, title: String) -> NSMenu {
+        let item = NSMenuItem()
+        menu.addItem(item)
+        let submenu = NSMenu(title: title)
+        item.submenu = submenu
+        return submenu
+    }
+}
