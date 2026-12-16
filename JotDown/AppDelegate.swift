@@ -11,18 +11,33 @@ import KeyboardShortcuts
 import Sparkle
 
 @main
+@MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate // held weakly by NSApplication
+        withExtendedLifetime(delegate) {
+            app.run()
+        }
+    }
+    
     var statusItem: NSStatusItem!
     var popover: NSPopover!
     
     var settingsWindowController: SettingsWindowController?
+    
     var jotDownWindowController: NSWindowController?
+    var isPinnedToTop = false // Track JotDown window pinned state
     
     var updaterController: SPUStandardUpdaterController?
     
+    /// Replaced by tests to observe when windows ask for focus
+    var activateApp: @MainActor () -> Void = { NSApp.activate(ignoringOtherApps: true) }
+    
     func applicationDidFinishLaunching(_ notification: Notification) {
         updaterController = SPUStandardUpdaterController(
-            startingUpdater: true,
+            startingUpdater: !AppEnvironment.isTesting,
             updaterDelegate: nil,
             userDriverDelegate: nil
         )
@@ -32,21 +47,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Hide dock icon (this is crucial for menu bar apps)
         NSApp.setActivationPolicy(.accessory)
         
-        // Close any default windows that might have been created
-        for window in NSApp.windows {
-            window.close()
-        }
+        // The status item and popover must exist before a hotkey can use them
+        setupStatusItem()
+        setupPopover()
         
         // Setup keyboard shortcut
         setupKeyboardShortcuts()
-        
-        // Delay status item creation slightly to ensure menu bar is ready
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            self.setupStatusItem()
-            self.setupPopover()
-        }
-        
-        LaunchAtLoginManager.shared.initialSetup()
     }
     
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
@@ -62,7 +68,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.terminate(nil)
     }
     
-    @IBAction func checkForUpdates(_ sender: Any) {
+    func checkForUpdates(_ sender: Any) {
         updaterController?.checkForUpdates(sender)
     }
 }
@@ -141,23 +147,6 @@ extension AppDelegate {
         // print("📝 Opening QuickPad Window...")
         
         if jotDownWindowController == nil {
-            // Track pinned state
-            var isPinnedToTop = false
-            
-            // Define toggle pin action
-            let togglePinToTop: () -> Void = { [weak self] in
-                guard let window = self?.jotDownWindowController?.window else { return }
-                isPinnedToTop.toggle()
-                
-                if isPinnedToTop {
-                    window.level = .floating
-                    // print("📌 Window pinned to top")
-                } else {
-                    window.level = .normal
-                    // print("📍 Window unpinned")
-                }
-            }
-            
             let quickPadView = QuickPadView(
                 onQuit: { [weak self] in
                     self?.quitApp()
@@ -165,7 +154,9 @@ extension AppDelegate {
                 openSettings: { [weak self] in
                     self?.openSettingsWindow()
                 },
-                togglePin: togglePinToTop,
+                togglePin: { [weak self] in
+                    self?.togglePinToTop()
+                },
                 isWindow: true,
             )
             
@@ -174,12 +165,11 @@ extension AppDelegate {
                 contentViewController: hostingController
             )
             window.title = AppConstants.appName
-            window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
+            window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             window.titleVisibility = .hidden
             window.titlebarAppearsTransparent = true
-            window.setContentSize(NSSize(width: AppConstants.width, height: AppConstants.height))
+            window.minSize = NSSize(width: AppConstants.width, height: AppConstants.height)
             window.isReleasedWhenClosed = false
-            window.center()
             
             // Make window translucent START
             window.isOpaque = false
@@ -214,7 +204,14 @@ extension AppDelegate {
             window.contentView = visualEffectView
             // Make window translucent END
             
+            // Restore the saved size and position, or fall back to the default
+            window.setContentSize(NSSize(width: AppConstants.width, height: AppConstants.height))
+            window.center()
+            window.setFrameUsingName(AppEnvironment.windowAutosaveName)
+            window.setFrameAutosaveName(AppEnvironment.windowAutosaveName)
+            
             jotDownWindowController = NSWindowController(window: window)
+            jotDownWindowController?.shouldCascadeWindows = false
             
             NotificationCenter.default.addObserver(
                 self,
@@ -228,17 +225,17 @@ extension AppDelegate {
         }
         
         jotDownWindowController?.showWindow(nil)
-        jotDownWindowController?.window?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
-    }
-    
-    @objc func closeJotDownWindow() {
-        // print("🛑 Closing QuickPad Window...")
-        jotDownWindowController?.window?.performClose(nil)
+        bringToFront(jotDownWindowController?.window)
     }
     
     @objc func jotDownWindowWillClose(_ notification: Notification) {
         // print("🛑 QuickPad Window will close - cleaning up...")
+        if let window = jotDownWindowController?.window {
+            window.saveFrame(usingName: AppEnvironment.windowAutosaveName)
+            window.setFrameAutosaveName("") // free the name for the next window
+        }
+        // The next window starts unpinned
+        isPinnedToTop = false
         
         NotificationCenter.default.removeObserver(
             self,
@@ -252,6 +249,19 @@ extension AppDelegate {
         }
         
         jotDownWindowController = nil
+    }
+    
+    @objc func togglePinToTop() {
+        guard let window = self.jotDownWindowController?.window else { return }
+        self.isPinnedToTop.toggle()
+        
+        if self.isPinnedToTop {
+            window.level = .floating
+            // print("📌 Window pinned to top")
+        } else {
+            window.level = .normal
+            // print("📍 Window unpinned")
+        }
     }
 }
 
@@ -276,11 +286,7 @@ extension AppDelegate {
         showInDock()
         
         settingsWindowController?.showWindow(nil)
-        settingsWindowController?.window?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
-        
-        // explicitly order window to front regardless of state:
-        settingsWindowController?.window?.orderFrontRegardless()
+        bringToFront(settingsWindowController?.window)
     }
     
     @objc func settingsWindowWillClose(_ notification: Notification) {
@@ -301,15 +307,25 @@ extension AppDelegate {
         // Clean up the window controller
         settingsWindowController = nil
     }
-    
-    @objc func closeSettingsWindow() {
-        // print("🛑 Closing Settings Window...")
-        settingsWindowController?.window?.performClose(nil)
-    }
 }
 
 // MARK: - Dock Visibility Management
 extension AppDelegate {
+    /// Puts the window above other apps and gives it keyboard focus
+    private func bringToFront(_ window: NSWindow?) {
+        guard let window else { return }
+        activateApp()
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
+        
+        // macOS can ignore activation requested while the app is still becoming a Dock app
+        DispatchQueue.main.async { [self] in
+            guard window.isVisible else { return }
+            activateApp()
+            window.makeKeyAndOrderFront(nil)
+        }
+    }
+    
     private func showInDock() {
         // print("🔍 Showing app in dock...")
         NSApp.setActivationPolicy(.regular)
@@ -370,13 +386,15 @@ extension AppDelegate {
         windowMenu.addItem(NSMenuItem.separator())
         
         // Custom window menu items for your app
-        let openJotDownWindowItem = NSMenuItem(title: "Open \(AppConstants.appName) Window", action: #selector(openJotDownWindow), keyEquivalent: KeyboardShortcuts.Name.toggleJotDownWindow.rawValue)
+        let openJotDownWindowItem = NSMenuItem(title: "Open \(AppConstants.appName) Window", action: #selector(openJotDownWindow), keyEquivalent: "")
         openJotDownWindowItem.target = self
+        openJotDownWindowItem.setShortcut(for: .toggleJotDownWindow)
         windowMenu.addItem(openJotDownWindowItem)
         
-        let openSettingsWindowItem = NSMenuItem(title: "Open Settings Window", action: #selector(openSettingsWindow), keyEquivalent: ",")
-        openSettingsWindowItem.target = self
-        windowMenu.addItem(openSettingsWindowItem)
+        windowMenu.addItem(NSMenuItem.separator())
+        let pinJotDownToTop = NSMenuItem(title: "Pin/Unpin JotDown Window to Top", action: #selector(togglePinToTop), keyEquivalent: "p")
+        pinJotDownToTop.target = self
+        windowMenu.addItem(pinJotDownToTop)
         
         // Tell NSApp to manage this as the window menu (enables automatic window list)
         NSApp.windowsMenu = windowMenu

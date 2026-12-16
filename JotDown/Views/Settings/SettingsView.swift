@@ -7,9 +7,13 @@
 
 import SwiftUI
 import KeyboardShortcuts
+import ServiceManagement
+import Sparkle
 
 struct SettingsView: View {
     @ObservedObject var controller = AppController.shared
+    @StateObject private var launchAtLogin = LaunchAtLoginManager()
+    @State private var checksForUpdates = false
     
     let minFontSize = 10
     let maxFontSize = 30
@@ -21,9 +25,25 @@ struct SettingsView: View {
                     Text("Launch at Login")
                         .frame(width: 150, alignment: .leading)
                     Spacer()
-                    Toggle("", isOn: $controller.launchAtLogin)
-                        .toggleStyle(.switch)
-                        .help("Launch at Login")
+                    Toggle("Launch at Login", isOn: Binding(
+                        get: { launchAtLogin.isEnabled },
+                        set: { launchAtLogin.setEnabled($0) }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .help("Launch at Login")
+                }
+                
+                if launchAtLogin.requiresApproval {
+                    HStack {
+                        Text("Allow JotDown in Login Items to finish turning this on.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Open Login Items") {
+                            SMAppService.openSystemSettingsLoginItems()
+                        }
+                    }
                 }
             }
             .padding(.top)
@@ -57,7 +77,8 @@ struct SettingsView: View {
                     Text("Monospaced")
                         .frame(width: 150, alignment: .leading)
                     Spacer()
-                    Toggle("", isOn: $controller.monospaced)
+                    Toggle("Monospaced", isOn: $controller.monospaced)
+                        .labelsHidden()
                         .toggleStyle(.switch)
                         .help("Monospaced font style")
                 }
@@ -78,7 +99,8 @@ struct SettingsView: View {
                     Text("Translucent Background")
                         .frame(width: 150, alignment: .leading)
                     Spacer()
-                    Toggle("", isOn: $controller.isPopupTranslucent)
+                    Toggle("Translucent popup background", isOn: $controller.isPopupTranslucent)
+                        .labelsHidden()
                         .toggleStyle(.switch)
                         .help("Translucent Background for the popup")
                 }
@@ -98,7 +120,8 @@ struct SettingsView: View {
                     Text("Translucent Background")
                         .frame(width: 150, alignment: .leading)
                     Spacer()
-                    Toggle("", isOn: $controller.isWindowTranslucent)
+                    Toggle("Translucent window background", isOn: $controller.isWindowTranslucent)
+                        .labelsHidden()
                         .toggleStyle(.switch)
                         .help("Translucent Background for the window")
                 }
@@ -106,22 +129,45 @@ struct SettingsView: View {
             
             MacCustomSection(header: "Updates Management") {
                 HStack {
-                    HStack(alignment: .center) {
-                        Toggle("Check for updates automatically", isOn: $controller.autoCheckForUpdates)
-                        .toggleStyle(.checkbox)
+                    Text("Check for updates automatically")
+                    Spacer()
+                    Toggle("Check for updates automatically", isOn: $checksForUpdates)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
                         .help("Check for updates automatically")
-                    }
+                        .onChange(of: checksForUpdates) { _, newValue in
+                            updater?.automaticallyChecksForUpdates = newValue
+                        }
+                }
+                
+                Divider()
+                
+                HStack {
+                    Text("Check for updates")
                     Spacer()
                     
                     Button("Check now") {
-                        if let appDelegate = NSApplication.shared.delegate as? AppDelegate {
-                            appDelegate.checkForUpdates(self)
-                        }
+                        appDelegate?.checkForUpdates(self)
                     }
                 }
             }
             .padding(.bottom)
         }
+        .onAppear {
+            launchAtLogin.refresh()
+            checksForUpdates = updater?.automaticallyChecksForUpdates ?? false
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            launchAtLogin.refresh()
+        }
+    }
+    
+    private var appDelegate: AppDelegate? {
+        NSApplication.shared.delegate as? AppDelegate
+    }
+    
+    private var updater: SPUUpdater? {
+        appDelegate?.updaterController?.updater
     }
 }
 

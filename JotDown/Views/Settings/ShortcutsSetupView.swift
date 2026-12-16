@@ -10,8 +10,7 @@ import SwiftUI
 struct ShortcutsSetupView: View {
     @Environment(\.openURL) var openURL
     @ObservedObject var controller = AppController.shared
-    
-    @State private var showShortcutVerificationErr = false
+    @StateObject private var verifier = ShortcutVerifier()
     
     var body: some View {
         ScrollView {
@@ -44,26 +43,26 @@ struct ShortcutsSetupView: View {
             MacCustomSection(footer: controller.isShortcutVerified ? "The Shortcuts setup has been verified. You can now send your notes to Apple Notes in the background." : "") {
                 VStack(alignment: .leading) {
                     Text("Step 2. Verify that JotDown can find and execute the shortcut.")
+                    Text("This creates a test note in Apple Notes.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     HStack {
                         Text(controller.isShortcutVerified ? "Verified" : "Verification Pending")
                             .foregroundStyle(controller.isShortcutVerified ? Color.green : Color.yellow)
                         
                         Spacer()
                         
+                        if verifier.isVerifying {
+                            ProgressView()
+                                .controlSize(.small)
+                        }
+                        
                         Button {
-                            DispatchQueue.main.async {
-                                let shortcutValue = "JotDown shortcut verification note"
-                                let (status, error) = AppleScriptManager.saveNoteWithShortcut(
-                                    name: AppConstants.shortcutName,
-                                    with: shortcutValue
-                                )
-                                let shortcutVerificationStatus = error == nil && status
-                                controller.isShortcutVerified = shortcutVerificationStatus
-                                showShortcutVerificationErr = !shortcutVerificationStatus
-                            }
+                            Task { await verifier.verify() }
                         } label: {
                             Text(controller.isShortcutVerified ? "Verify again" : "Verify")
                         }
+                        .disabled(verifier.isVerifying)
                     }
                 }
             }
@@ -74,8 +73,8 @@ struct ShortcutsSetupView: View {
                         Text("Use shortcut to send to Notes")
                             .frame(width: 200, alignment: .leading)
                         Spacer()
-                        Toggle("", isOn: $controller.useShortcutToSave)
-                            .disabled(!controller.isShortcutVerified)
+                        Toggle("Use shortcut to send to Notes", isOn: $controller.useShortcutToSave)
+                            .labelsHidden()
                             .toggleStyle(.switch)
                             .help("Use shortcut to send to Notes")
                     }
@@ -83,7 +82,7 @@ struct ShortcutsSetupView: View {
                 .padding(.bottom)
             }
         }
-        .alert("Could not verify shortcut!", isPresented: $showShortcutVerificationErr) {
+        .alert("Could not verify shortcut!", isPresented: $verifier.showError) {
             Button("Ok", role: .cancel) { }
         } message: {
             Text("Please check that the shortcut name has not been changed.")
