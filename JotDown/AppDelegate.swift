@@ -32,6 +32,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     var updaterController: SPUStandardUpdaterController?
     
+    /// Replaced by tests to observe when windows ask for focus
+    var activateApp: @MainActor () -> Void = { NSApp.activate(ignoringOtherApps: true) }
+    
     func applicationDidFinishLaunching(_ notification: Notification) {
         updaterController = SPUStandardUpdaterController(
             startingUpdater: !AppEnvironment.isTesting,
@@ -311,14 +314,14 @@ extension AppDelegate {
     /// Puts the window above other apps and gives it keyboard focus
     private func bringToFront(_ window: NSWindow?) {
         guard let window else { return }
-        NSApp.activate(ignoringOtherApps: true)
+        activateApp()
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
         
         // macOS can ignore activation requested while the app is still becoming a Dock app
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [self] in
             guard window.isVisible else { return }
-            NSApp.activate(ignoringOtherApps: true)
+            activateApp()
             window.makeKeyAndOrderFront(nil)
         }
     }
