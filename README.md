@@ -2,7 +2,7 @@
 
 A menu bar app for macOS that saves quick notes to Apple Notes.
 
-<img src="Screenshots/popup.png" alt="JotDown popup open below its menu bar icon" />
+<img src="Screenshots/popup.png" alt="JotDown popup open below its menu bar icon" width="100%" />
 
 ## Features
 
@@ -14,7 +14,7 @@ A menu bar app for macOS that saves quick notes to Apple Notes.
 - **Editor settings** for text size, monospaced font and translucent backgrounds.
 - **Launch at login** and automatic updates.
 
-<img src="Screenshots/window.png" alt="JotDown floating editor window" />
+<img src="Screenshots/window.png" alt="JotDown floating editor window" width="100%" />
 
 ## Requirements
 
@@ -52,7 +52,7 @@ If the shortcut fails, JotDown saves the note directly and tells you.
 
 ## Settings
 
-<img src="Screenshots/settings.png" alt="JotDown settings window beside the editor window" />
+<img src="Screenshots/settings.png" alt="JotDown settings window beside the editor window" width="100%" />
 
 ## Building from source
 
