@@ -11,9 +11,15 @@ Arguments: `$ARGUMENTS` (both optional: the new version, and the path to the not
 
 The user archives and notarizes the app in Xcode. You do everything else, and ask for input whenever a step needs them.
 
+## Before anything else
+
+Every time this skill runs, including when it resumes a release, remind the user to read their note titled **"JotDown Sparkle setup"** in Apple Notes, which holds their own details about the Sparkle setup.
+
+**WAIT:** continue only after they confirm they have read it. Do not open or read the note yourself, and do not copy its contents into the repository. If they say something in it differs from these steps, raise that before going on.
+
 ## Rules
 
-- **Open by telling the user** that they will need to get a notarized app from Apple, that you will prepare the version first (it has to be in the source before they archive), and that you will then give them the steps.
+- **Then tell the user** that they will need to get a notarized app from Apple, that you will prepare the version first (it has to be in the source before they archive), and that you will then give them the steps.
 - **Never merge a pull request.** The user merges. The site is published from `main`, so merging is what releases.
 - Stop at each **WAIT** and continue only when the user answers. Then confirm their step from the repository or the live site before going on.
 - Stop and report if any check fails. Never publish around a failed check.
