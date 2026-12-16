@@ -1,147 +1,182 @@
 <!DOCTYPE html>
-<html lang="en">
+<!--
+  JotDown website: privacy-policy.html
+  Exported from the "JotDown website refresh" design. Plain HTML, CSS and JS: no build step.
 
+  Light and dark mode
+  - Colours are CSS custom properties on .jd-root (the <html> element), set in styles.css.
+  - data-theme="auto" follows the visitor's system setting (prefers-color-scheme).
+    Set data-theme="light" or data-theme="dark" on <html> to force one mode.
+  - .jd-ic-onink / .jd-ic-text recolour the repo's SVG icons in dark mode.
+
+  Assets: paths match the repo's docs/assets folder (./assets/…).
+-->
+<html lang="en" class="jd-root" data-theme="auto">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)">
     <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; style-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; script-src 'self'; frame-src 'self' https://docs.google.com/; font-src 'self' https://fonts.gstatic.com; img-src 'self';">
-    <title>JotDown MacOS - Apple Notes in menu bar | Privacy Policy</title>
-    <link rel="canonical" href="https://jotdown.rishisingh.in/" />
-    <meta content="Menubar extension for Apple Notes" name="description" />
-    <meta content="JotDown MacOS - Apple Notes in menu bar | Privacy Policy" property="og:title" />
-    <meta content="Menubar extension for Apple Notes" property="og:description" />
-    <meta content="https://jotdown.rishisingh.in/assets/WebOGPoster.png"
-        property="og:image" />
-    <meta content="JotDown MacOS - Apple Notes in menu bar | Privacy Policy" property="twitter:title" />
-    <meta content="Menubar extension for Apple Notes" property="twitter:description" />
-    <meta content="https://jotdown.rishisingh.in/assets/WebOGPoster.png"
-        property="twitter:image" />
-    <meta property="og:type" content="website" />
-    <meta content="summary_large_image" name="twitter:card" />
-
-    <link href="./assets/FavIcon.png" rel="shortcut icon"
-        type="image/png" />
-    <link href="./assets/Logo.png"
-        rel="apple-touch-icon" />
-
-    <link rel="stylesheet" href="./privacy.css">
-
+        content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; script-src 'self'; font-src 'self' https://fonts.gstatic.com; img-src 'self'; media-src 'self'; frame-src 'self' https://docs.google.com/">
+    <title>Privacy Policy - JotDown</title>
+    <meta name="description" content="Privacy policy for the JotDown app and website">
+    <link rel="canonical" href="https://jotdown.rishisingh.in/privacy-policy.html">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Privacy Policy - JotDown">
+    <meta property="og:description" content="Privacy policy for the JotDown app and website">
+    <meta property="og:image" content="https://jotdown.rishisingh.in/assets/WebOGPoster.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Privacy Policy - JotDown">
+    <meta name="twitter:description" content="Privacy policy for the JotDown app and website">
+    <meta name="twitter:image" content="https://jotdown.rishisingh.in/assets/WebOGPoster.png">
+    <link rel="shortcut icon" href="./assets/FavIcon.png" type="image/png">
+    <link rel="apple-touch-icon" href="./assets/Logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
-    <script src="./header-shadow.js" defer></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./site.js" defer></script>
 </head>
-
 <body>
-    <main class="canvas">
-        <!-- Header -->
-        <div class="header">
-            <div class="header-leading">
-                <img src="./assets/Logo.png"
-                    alt="JotDown Icon" class="header-icon">
-                <a class="header-title inter-700" href="../index.html">JotDown</a>
-                <p class="header-version inter-700">v 1.1.0</p>
-            </div>
-            <div class="header-trailing">
-                <a class="light-btn hover-btn-style inter-700" href="mailto:email@rishisingh.in">
-                    <img class="button-icon"
-                        src="./assets/icons/text.bubble.fill.svg"
-                        alt="">
-                    <span>Contact</span>
-                </a>
-                <a href="https://rishisstore.gumroad.com/l/jotdown" target="_blank"
-                    class="semidark-btn shift-btn-style inter-700 header-download-btn">
-                    <img class="button-left-icon"
-                        src="./assets/icons/apple.logo.svg"
-                        alt="">
-                    <span class="button-text">Download for Mac</span>
-                    <img class="button-right-icon"
-                        src="./assets/icons/arrow.right.svg"
-                        alt="">
-                </a>
-            </div>
-        </div>
+<div class="page">
 
-        <!-- Body -->
-        <div class="container">
-            <h1 class="hero-title inter-700">Privacy policy</h1>
+<header class="site-header">
+<div class="header-bar">
+<a class="brand" href="./index.html">
+<img class="brand-logo" src="./assets/Logo.png" alt="">
+<span class="brand-name">JotDown</span>
+<span class="jd-hide-xs version-badge">v1.1.0</span>
+</a>
+<div class="header-actions">
+<a class="jd-light hover-btn-style jd-hide-sm contact-link" href="mailto:email@rishisingh.in">
+<img class="button-icon jd-ic-text" src="./assets/icons/text.bubble.fill.svg" alt="">
+<span>Contact</span>
+</a>
+<a class="shift-btn-style header-download" href="https://rishisstore.gumroad.com/l/jotdown">
+<img class="button-left-icon jd-ic-onink" src="./assets/icons/apple.logo.light.svg" alt="">
+<span class="button-text">Download for Mac</span>
+<img class="button-right-icon jd-ic-onink" src="./assets/icons/arrow.right.light.svg" alt="">
+</a>
+</div>
+</div>
+</header>
 
-            <p class="text-style inter-700">Effective Date: 16th December 2026</p>
-            <p class="text-style inter-600">The following privacy policy applies to the "JotDown" application developed
-                by Rishi
-                Singh, published under the name Rishi Singh and the website jotdown.rishisingh.in and is available at <a
-                    href="https://jotdown.rishisingh.in/privacy-policy.html">https://jotdown.rishisingh.in/privacy-policy.html</a>.
-            </p>
-            <p class="text-style inter-600">JotDown does not collect any user data, so there is little to address in
-                that regard.
-                However, there are still a few points that should be clarified.</p>
-            <p class="text-style inter-600">By using the JotDown application, you acknowledge and agree to the terms
-                outlined in
-                this policy.</p>
+<main class="policy-main">
 
-            <h2 class="text-style inter-700">Data collected by the app</h2>
-            <p class="text-style inter-600">The JotDown application does not collect any user data.</p>
+<div class="policy-header">
+<a class="back-link" href="./index.html">
+<img class="jd-ic-text back-icon" src="./assets/icons/arrow.right.svg" alt="">
+Back to home
+</a>
+<h1 class="policy-title">Privacy policy</h1>
+<p class="policy-date">Effective date: 16 December 2026</p>
+</div>
 
-            <h2 class="text-style inter-700">Third-Party Services</h2>
-            <p class="text-style inter-600">JotDown checks for app updates using the open-source Sparkle framework. An update check downloads a file from jotdown.rishisingh.in, which is hosted on GitHub Pages, so GitHub receives your IP address and basic request details such as the app version. No note content is sent. You can turn automatic checks off in the app's settings.</p>
-            <p class="text-style inter-600">The app is downloaded through Gumroad, whose own privacy policy applies to anything you provide there.</p>
+<!-- Summary -->
+<section class="summary-grid" aria-label="In short">
+<div class="summary-card">
+<span class="summary-accent" aria-hidden="true"></span>
+<h2 class="summary-title">No data collected</h2>
+<p class="small-text">The app doesn't collect anything about you or your notes.</p>
+</div>
+<div class="summary-card">
+<span class="summary-accent" aria-hidden="true"></span>
+<h2 class="summary-title">Notes stay yours</h2>
+<p class="small-text">They live on your Mac, or in iCloud through Apple Notes.</p>
+</div>
+<div class="summary-card">
+<span class="summary-accent" aria-hidden="true"></span>
+<h2 class="summary-title">Update checks only</h2>
+<p class="small-text">GitHub sees your IP address when the app checks for updates.</p>
+</div>
+</section>
 
-            <h2 class="text-style inter-700">Data Usage</h2>
-            <p class="text-style inter-600">As JotDown does not collect or store any personal data, no user information
-                is utilized
-                for analytics, marketing, or any other purposes.</p>
+<nav class="toc" aria-label="On this page">
+<p class="toc-title">On this page</p>
+<div class="toc-list">
+<a class="jd-light toc-link" href="#collected">Data collected by the app</a>
+<a class="jd-light toc-link" href="#third-party">Third-party services</a>
+<a class="jd-light toc-link" href="#usage">Data usage</a>
+<a class="jd-light toc-link" href="#security">Data security</a>
+<a class="jd-light toc-link" href="#deletion">Deleting your data</a>
+<a class="jd-light toc-link" href="#website">This website</a>
+<a class="jd-light toc-link" href="#changes">Changes to this policy</a>
+<a class="jd-light toc-link" href="#law">Governing law</a>
+<a class="jd-light toc-link" href="#contact">Contact</a>
+</div>
+</nav>
 
-            <h2 class="text-style inter-700">Data Security</h2>
-            <p class="text-style inter-600">All the data generated by JotDown is stored on your device or in your iCloud
-                account
-                through Apple Notes. Security of this data is completely dependent on your device security.</p>
+<article class="policy-article">
+<div class="policy-intro">
+<p class="flush">The following privacy policy applies to the "JotDown" application developed by Rishi Singh, published under the name Rishi Singh and the website jotdown.rishisingh.in and is available at <a class="policy-link" href="https://jotdown.rishisingh.in/privacy-policy.html">https://jotdown.rishisingh.in/privacy-policy.html</a>.</p>
+<p class="flush">JotDown does not collect any user data, so there is little to address in that regard. However, there are still a few points that should be clarified.</p>
+<p class="flush">By using the JotDown application, you acknowledge and agree to the terms outlined in this policy.</p>
+</div>
 
-            <h2 class="text-style inter-700">Deletion of your data in the app</h2>
-            <p class="text-style inter-600">To delete your data, just clear the text editor either in the menu bar popup
-                or in the
-                JotDown editor window. Any data sent to Apple Notes must be deleted from the Apple Notes application.
-            </p>
+<section class="policy-section" id="collected">
+<h2 class="policy-heading">Data collected by the app</h2>
+<p class="flush">The JotDown application does not collect any user data.</p>
+</section>
 
-            <h2 class="text-style inter-700">Handling of your data on this website</h2>
-            <p class="text-style inter-600">This website (jotdown.rishisingh.in) does not itself collect any data from its visitors. It is
-                hosted on GitHub Pages, and their policies apply. For more information, please review GitHub Inc.'s
-                privacy policy
-                available at <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">docs.github.com</a>.</p>
-            <p class="text-style inter-600">The website loads fonts from Google Fonts, so Google receives your IP address when you visit.</p>
+<section class="policy-section" id="third-party">
+<h2 class="policy-heading">Third-party services</h2>
+<p class="flush">JotDown checks for app updates using the open-source Sparkle framework. An update check downloads a file from jotdown.rishisingh.in, which is hosted on GitHub Pages, so GitHub receives your IP address and basic request details such as the app version. No note content is sent. You can turn automatic checks off in the app's settings.</p>
+<p class="flush">The app is downloaded through Gumroad, whose own privacy policy applies to anything you provide there.</p>
+</section>
 
-            <h2 class="text-style inter-700">Changes to This Privacy Policy</h2>
-            <p class="text-style inter-600">This Privacy Policy may be updated at any time without prior notice. Any
-                revisions will
-                be posted with an
-                updated effective date. Continued use of the application signifies your acceptance of any changes.</p>
+<section class="policy-section" id="usage">
+<h2 class="policy-heading">Data usage</h2>
+<p class="flush">As JotDown does not collect or store any personal data, no user information is utilized for analytics, marketing, or any other purposes.</p>
+</section>
 
-            <h2 class="text-style inter-700">Governing Law</h2>
-            <p class="text-style inter-600">This Privacy Policy is governed by the laws of India. Any disputes arising
-                from this
-                policy will be
-                resolved in accordance with these laws.
-                <br>
-                By using JotDown, you acknowledge that you have read and understood this Privacy Policy.
-            </p>
+<section class="policy-section" id="security">
+<h2 class="policy-heading">Data security</h2>
+<p class="flush">All the data generated by JotDown is stored on your device or in your iCloud account through Apple Notes. Security of this data is completely dependent on your device security.</p>
+</section>
 
-            <h2 class="text-style inter-700">Contact</h2>
-            <p class="text-style inter-600">For any further question regarding you can contact <a
-                    href="mailto:email@rishisingh.in">email@rishisingh.in</a>.</p>
-        </div>
-    </main>
-    <footer>
-        <div class="footer-leading">
-            <img src="./assets/Logo.png" alt="JotDown Icon"
-                class="footer-icon">
-            <h1 class="footer-title inter-700">JotDown</h1>
-        </div>
-        <p class="inter-300 copyright-text">Copyright © 2025 JotDown. All Rights Reserved</p>
-        <div class="footer-trailing">
-            <a class="inter-400 footer-trailing-link" href="./index.html">Home</a>
-            <a class="inter-400 footer-trailing-link" href="mailto:email@rishisingh.in">Contact us</a>
-        </div>
-    </footer>
+<section class="policy-section" id="deletion">
+<h2 class="policy-heading">Deletion of your data in the app</h2>
+<p class="flush">To delete your data, just clear the text editor either in the menu bar popup or in the JotDown editor window. Any data sent to Apple Notes must be deleted from the Apple Notes application.</p>
+</section>
+
+<section class="policy-section" id="website">
+<h2 class="policy-heading">Handling of your data on this website</h2>
+<p class="flush">This website (jotdown.rishisingh.in) does not itself collect any data from its visitors. It is hosted on GitHub Pages, and their policies apply. For more information, please review GitHub Inc.'s privacy policy available at <a class="policy-link" href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">docs.github.com</a>.</p>
+<p class="flush">The website loads fonts from Google Fonts, so Google receives your IP address when you visit.</p>
+</section>
+
+<section class="policy-section" id="changes">
+<h2 class="policy-heading">Changes to this privacy policy</h2>
+<p class="flush">This Privacy Policy may be updated at any time without prior notice. Any revisions will be posted with an updated effective date. Continued use of the application signifies your acceptance of any changes.</p>
+</section>
+
+<section class="policy-section" id="law">
+<h2 class="policy-heading">Governing law</h2>
+<p class="flush">This Privacy Policy is governed by the laws of India. Any disputes arising from this policy will be resolved in accordance with these laws. By using JotDown, you acknowledge that you have read and understood this Privacy Policy.</p>
+</section>
+
+<section class="policy-contact" id="contact">
+<h2 class="policy-heading">Contact</h2>
+<p class="flush">For any further question regarding you can contact <a class="policy-email" href="mailto:email@rishisingh.in">email@rishisingh.in</a>.</p>
+</section>
+</article>
+</main>
+
+<footer class="site-footer">
+<div class="footer-bar">
+<div class="footer-brand">
+<img class="footer-logo" src="./assets/Logo.png" alt="">
+<span class="footer-name">JotDown</span>
+<span class="footer-credit">· Made by Rishi Singh</span>
+</div>
+<p class="footer-copyright">© 2026 JotDown. All rights reserved.</p>
+<nav class="footer-nav" aria-label="Footer">
+<a class="footer-link" href="./privacy-policy.html">Privacy Policy</a>
+<a class="footer-link" href="mailto:email@rishisingh.in">Contact us</a>
+</nav>
+</div>
+</footer>
+</div>
 </body>
-
 </html>

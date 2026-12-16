@@ -1,90 +1,98 @@
 <!DOCTYPE html>
-<html lang="en">
+<!--
+  JotDown website: 404.html
+  Exported from the "JotDown website refresh" design. Plain HTML, CSS and JS: no build step.
 
+  Light and dark mode
+  - Colours are CSS custom properties on .jd-root (the <html> element), set in styles.css.
+  - data-theme="auto" follows the visitor's system setting (prefers-color-scheme).
+    Set data-theme="light" or data-theme="dark" on <html> to force one mode.
+  - .jd-ic-onink / .jd-ic-text recolour the repo's SVG icons in dark mode.
+
+  Assets: paths match the repo's docs/assets folder (/assets/…).
+-->
+<html lang="en" class="jd-root" data-theme="auto">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)">
     <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; style-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; script-src 'self'; frame-src 'self' https://docs.google.com/; font-src 'self' https://fonts.gstatic.com; img-src 'self'">
-    <title>JotDown MacOS - Apple Notes in menu bar</title>
-    <link rel="canonical" href="https://jotdown.rishisingh.in/" />
-    <meta content="Menubar extension for Apple Notes" name="description" />
-    <meta content="JotDown MacOS - Apple Notes in menu bar" property="og:title" />
-    <meta content="Menubar extension for Apple Notes" property="og:description" />
-    <meta content="https://jotdown.rishisingh.in/assets/WebOGPoster.png"
-        property="og:image" />
-    <meta content="JotDown MacOS - Apple Notes in menu bar" property="twitter:title" />
-    <meta content="Menubar extension for Apple Notes" property="twitter:description" />
-    <meta content="https://jotdown.rishisingh.in/assets/WebOGPoster.png"
-        property="twitter:image" />
-    <meta property="og:type" content="website" />
-    <meta content="summary_large_image" name="twitter:card" />
-
-    <link href="/assets/FavIcon.png" rel="shortcut icon"
-        type="image/png" />
-    <link href="/assets/Logo.png"
-        rel="apple-touch-icon" />
-
-    <link rel="stylesheet" href="/404.css">
-
+        content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; script-src 'self'; font-src 'self' https://fonts.gstatic.com; img-src 'self'; media-src 'self'; frame-src 'self' https://docs.google.com/">
+    <title>Page not found - JotDown</title>
+    <meta name="description" content="Menubar extension for Apple Notes">
+    <link rel="shortcut icon" href="/assets/FavIcon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/assets/Logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/site.js" defer></script>
 </head>
-
 <body>
-    <main>
-        <!-- Header -->
-        <div class="header">
-            <div class="header-leading">
-                <img src="/assets/Logo.png"
-                    alt="JotDown Icon" class="header-icon">
-                <div>
-                    <a class="header-title inter-700" href="https://jotdown.rishisingh.in/">JotDown</a>
-                    <p class="header-version inter-700">v 1.1.0</p>
-                </div>
-            </div>
-            <div class="header-trailing">
-                <a class="light-btn hover-btn-style inter-700" href="mailto:email@rishisingh.in">
-                    <img class="button-icon"
-                        src="/assets/icons/text.bubble.fill.light.svg"
-                        alt="">
-                    <span>Contact</span>
-                </a>
-                <a href="https://rishisstore.gumroad.com/l/jotdown"
-                    class="semidark-btn shift-btn-style inter-700 header-download-btn">
-                    <img class="button-left-icon"
-                        src="/assets/icons/apple.logo.light.svg"
-                        alt="">
-                    <span class="button-text">Download for Mac</span>
-                    <img class="button-right-icon"
-                        src="/assets/icons/arrow.right.light.svg"
-                        alt="">
-                </a>
-            </div>
-        </div>
+<div class="page-column">
 
-        <!-- Body -->
-        <div class="container">
-            <div class="hero">
-                <h1 class="hero-title inter-700">404</h1>
-                <h2 class="hero-content inter-600">It seems you are lost</h2>
-                <a class="btn inter-500" href="https://jotdown.rishisingh.in/">jotdown.rishisingh.in</a>
-            </div>
-        </div>
-    </main>
-    <footer>
-        <div class="footer-leading">
-            <img src="/assets/Logo.png" alt="JotDown Icon"
-                class="footer-icon">
-            <h1 class="footer-title inter-700">JotDown</h1>
-        </div>
-        <p class="copyright-text inter-300">Copyright © 2025 JotDown. All Rights Reserved</p>
-        <div class="footer-trailing">
-            <a class="inter-400 footer-trailing-link" href="/privacy-policy.html">Privacy Policy</a>
-            <a class="inter-400 footer-trailing-link" href="mailto:email@rishisingh.in">Contact us</a>
-        </div>
-    </footer>
+<header class="site-header">
+<div class="header-bar">
+<a class="brand" href="/">
+<img class="brand-logo" src="/assets/Logo.png" alt="">
+<span class="brand-name">JotDown</span>
+<span class="jd-hide-xs version-badge">v1.1.0</span>
+</a>
+<div class="header-actions">
+<a class="jd-light hover-btn-style jd-hide-sm contact-link" href="mailto:email@rishisingh.in">
+<img class="button-icon jd-ic-text" src="/assets/icons/text.bubble.fill.svg" alt="">
+<span>Contact</span>
+</a>
+<a class="shift-btn-style header-download" href="https://rishisstore.gumroad.com/l/jotdown">
+<img class="button-left-icon jd-ic-onink" src="/assets/icons/apple.logo.light.svg" alt="">
+<span class="button-text">Download for Mac</span>
+<img class="button-right-icon jd-ic-onink" src="/assets/icons/arrow.right.light.svg" alt="">
+</a>
+</div>
+</div>
+</header>
+
+<main class="error-main">
+<div class="note-card" aria-hidden="true">
+<div class="note-bar">
+<span class="note-dot"></span>
+<span class="note-dot"></span>
+<span class="note-dot"></span>
+</div>
+<div class="note-body">
+<span>Note to self:</span>
+<span>this page doesn't exist<span class="note-cursor"></span></span>
+</div>
+</div>
+<h1 class="error-code"><span class="error-underline">404</span></h1>
+<p class="mode-title">It seems you are lost</p>
+<p class="error-text">The page you're looking for isn't on jotdown.rishisingh.in.</p>
+<div class="error-actions">
+<a class="error-home" href="/">
+<img class="jd-ic-onink error-home-icon" src="/assets/icons/arrow.right.light.svg" alt="">
+Back to home
+</a>
+<a class="jd-light error-report" href="mailto:email@rishisingh.in">
+Report a broken link
+</a>
+</div>
+</main>
+
+<footer class="site-footer">
+<div class="footer-bar">
+<div class="footer-brand">
+<img class="footer-logo" src="/assets/Logo.png" alt="">
+<span class="footer-name">JotDown</span>
+<span class="footer-credit">· Made by Rishi Singh</span>
+</div>
+<p class="footer-copyright">© 2026 JotDown. All rights reserved.</p>
+<nav class="footer-nav" aria-label="Footer">
+<a class="footer-link" href="/privacy-policy.html">Privacy Policy</a>
+<a class="footer-link" href="mailto:email@rishisingh.in">Contact us</a>
+</nav>
+</div>
+</footer>
+</div>
 </body>
-
 </html>

@@ -133,7 +133,7 @@ Give the user these steps, filling in the previous version:
 
 1. From an up to date `main`, create `release/<version>-publish`.
 2. `git mv -f docs/updates/appcast-test.xml docs/updates/appcast.xml`, set `pubDate` to now, and run the verify script on `appcast.xml`.
-3. Set the version in `<p class="header-version inter-700">v …</p>` in `docs/index.html`, `docs/privacy-policy.html` and `docs/404.html`.
+3. Set the version in the header badge (`v…`, next to the JotDown name) in `docs/index.html`, `docs/privacy-policy.html` and `docs/404.html`.
 4. Commit, push and give the pull request link, saying clearly that **merging releases the update to users**.
 
 **WAIT:** ask the user to merge it.
