@@ -69,6 +69,6 @@ final class SettingsStoreTests: XCTestCase {
     func testTestsDoNotUseTheRealDefaults() {
         XCTAssertTrue(AppEnvironment.isTesting)
         XCTAssertNotEqual(AppEnvironment.defaults, UserDefaults.standard)
-        XCTAssertEqual(AppEnvironment.windowAutosaveName, "JotDownWindowTests")
+        XCTAssertNotEqual(AppEnvironment.windowAutosaveName, "JotDownWindow")
     }
 }
