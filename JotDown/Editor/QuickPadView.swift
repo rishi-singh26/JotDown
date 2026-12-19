@@ -27,7 +27,11 @@ struct QuickPadView: View {
     var isWindow: Bool
 
     /// Room for the window's close, minimise and zoom buttons
-    private static let trafficLightsWidth: CGFloat = 78
+    /// Room for the traffic lights, which are as far from the left edge as from the top
+    private static let trafficLightsWidth: CGFloat = 88
+    private static let windowTopPadding: CGFloat = 10
+    /// The buttons in the bar are 32 pt high; the window's traffic lights are centred on the same line
+    static let windowBarCenter: CGFloat = windowTopPadding + 16
 
     @MainActor
     init(
@@ -110,7 +114,7 @@ struct QuickPadView: View {
             }
         }
         .padding(.horizontal, 12)
-        .padding(.top, isWindow ? 10 : 12)
+        .padding(.top, isWindow ? Self.windowTopPadding : 12)
         .padding(.bottom, 8)
     }
 
