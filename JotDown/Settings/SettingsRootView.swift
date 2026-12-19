@@ -12,14 +12,11 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var icon: some View {
+    var symbol: String {
         switch self {
-        case .general:
-            AppTile(systemImage: "gearshape.fill", fill: AnyShapeStyle(Color(hex: 0x8E8E93)), foreground: .white)
-        case .destination:
-            AppTile(systemImage: "note.text")
-        case .about:
-            AppTile(systemImage: "info", fill: AnyShapeStyle(Color(hex: 0x8E8E93)), foreground: .white)
+        case .general: "gearshape"
+        case .destination: "note.text"
+        case .about: "info.circle"
         }
     }
 }
@@ -36,7 +33,7 @@ struct SettingsRootView: View {
     var body: some View {
         NavigationSplitView(columnVisibility: $visibility) {
             List(SettingsPane.allCases, selection: $selection) { pane in
-                Label { Text(pane.rawValue) } icon: { pane.icon }
+                Label(pane.rawValue, systemImage: pane.symbol)
                     .tag(pane)
             }
             .listStyle(.sidebar)
