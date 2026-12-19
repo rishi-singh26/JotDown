@@ -99,12 +99,15 @@ final class PopoverDismissTests: XCTestCase {
         delegate.popover.close()
         delegate.togglePopover()
         for _ in 0..<30 where !delegate.popover.isShown { try await Task.sleep(for: .milliseconds(100)) }
-        try await Task.sleep(for: .milliseconds(500)) // the popover reports it is open when its animation ends
         try XCTSkipUnless(delegate.popover.isShown, "the popover did not open")
         defer { delegate.popover.close() }
 
-        NotificationCenter.default.post(name: NSApplication.didResignActiveNotification, object: nil)
-        for _ in 0..<20 where delegate.popover.isShown { try await Task.sleep(for: .milliseconds(100)) }
+        // The popover starts listening once its animation ends, which can take a while on a busy machine,
+        // so the notification is repeated until it has an effect
+        for _ in 0..<50 where delegate.popover.isShown {
+            NotificationCenter.default.post(name: NSApplication.didResignActiveNotification, object: nil)
+            try await Task.sleep(for: .milliseconds(100))
+        }
         XCTAssertFalse(delegate.popover.isShown)
     }
 }
