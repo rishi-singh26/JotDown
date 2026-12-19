@@ -27,6 +27,23 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(SettingsPane.allCases.map(\.rawValue), ["General", "Destination", "About"])
     }
 
+    func testSettingsWindowToolbarHasOneSidebarToggle() async throws {
+        let controller = SettingsWindowController(
+            settings: container.settings,
+            destinations: container.destinations,
+            updater: container.updater
+        )
+        let window = try XCTUnwrap(controller.window)
+        window.orderFront(nil)
+        defer { window.close() }
+        try await Task.sleep(for: .milliseconds(500))
+
+        let toolbar = try XCTUnwrap(window.toolbar, "SwiftUI did not install a toolbar")
+        let described = "Toolbar items: \(toolbar.items.map { "\($0.itemIdentifier.rawValue)/\($0.label)" })"
+        XCTAssertEqual(toolbar.items.filter { $0.label == "Toggle Sidebar" }.count, 1, described)
+        XCTAssertTrue(toolbar.items.filter { $0.itemIdentifier == .toggleSidebar }.isEmpty, "The system's toggle would be a second one. \(described)")
+    }
+
     func testViewsRender() {
         assertRenders(SettingsRootView(settings: container.settings, destinations: container.destinations, updater: container.updater))
         assertRenders(GeneralPane(settings: container.settings, updater: container.updater))

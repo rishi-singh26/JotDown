@@ -12,20 +12,12 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    @ViewBuilder var icon: some View {
+    var icon: some View {
         switch self {
         case .general:
             AppTile(systemImage: "gearshape.fill", fill: AnyShapeStyle(Color(hex: 0x8E8E93)), foreground: .white)
         case .destination:
-            // The artwork has a margin of its own, which the scale takes away
-            Image("ShortcutsIcon")
-                .resizable()
-                .interpolation(.high)
-                .scaledToFit()
-                .scaleEffect(1.24)
-                .frame(width: 22, height: 22)
-                .clipped()
-                .accessibilityHidden(true)
+            AppTile(systemImage: "note.text")
         case .about:
             AppTile(systemImage: "info", fill: AnyShapeStyle(Color(hex: 0x8E8E93)), foreground: .white)
         }
@@ -39,9 +31,10 @@ struct SettingsRootView: View {
     let updater: UpdaterService
 
     @State private var selection: SettingsPane? = .general
+    @State private var visibility: NavigationSplitViewVisibility = .all
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $visibility) {
             List(SettingsPane.allCases, selection: $selection) { pane in
                 Label { Text(pane.rawValue) } icon: { pane.icon }
                     .tag(pane)
@@ -67,7 +60,18 @@ struct SettingsRootView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+        // The system's own toggle is replaced, so there is exactly one and it follows a drag of the sidebar edge
         .toolbar(removing: .sidebarToggle)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    withAnimation { visibility = visibility == .detailOnly ? .all : .detailOnly }
+                } label: {
+                    Label("Toggle Sidebar", systemImage: "sidebar.leading")
+                }
+                .help("Show or hide the sidebar")
+            }
+        }
         .frame(minWidth: 680, minHeight: 560)
     }
 }
