@@ -8,11 +8,13 @@ import AppKit
 /// The translucent editor window
 @MainActor
 final class NoteWindowController: NSWindowController, NSWindowDelegate {
-    private(set) var isPinnedToTop = false
+    let pin: PinState
+    var isPinnedToTop: Bool { pin.isPinned }
 
     private let onClose: @MainActor () -> Void
 
-    init(content: NSViewController, onClose: @escaping @MainActor () -> Void) {
+    init(content: NSViewController, pin: PinState, onClose: @escaping @MainActor () -> Void) {
+        self.pin = pin
         self.onClose = onClose
 
         let window = NSWindow(contentViewController: content)
@@ -41,8 +43,8 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func togglePinToTop() {
-        isPinnedToTop.toggle()
-        window?.level = isPinnedToTop ? .floating : .normal
+        pin.isPinned.toggle()
+        window?.level = pin.isPinned ? .floating : .normal
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -61,11 +63,13 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate {
         visualEffectView.material = .sidebar
         visualEffectView.state = .active
 
-        // Border around the window, which has no title bar
-        visualEffectView.wantsLayer = true
-        visualEffectView.layer?.borderWidth = 1
-        visualEffectView.layer?.borderColor = NSColor.gray.withAlphaComponent(0.5).cgColor
-        visualEffectView.layer?.cornerRadius = 12
+        // Border around the window, which has no title bar. macOS 26 draws its own rounded window
+        if #unavailable(macOS 26) {
+            visualEffectView.wantsLayer = true
+            visualEffectView.layer?.borderWidth = 1
+            visualEffectView.layer?.borderColor = NSColor.gray.withAlphaComponent(0.5).cgColor
+            visualEffectView.layer?.cornerRadius = 12
+        }
 
         visualEffectView.translatesAutoresizingMaskIntoConstraints = false
         visualEffectView.addSubview(content)

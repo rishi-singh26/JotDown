@@ -15,7 +15,12 @@ final class AppleNotesDestination: NoteDestination {
 
     let id = "appleNotes"
     let name = "Notes"
-    let failureHint = "Try manual setup"
+    let displayName = "Apple Notes"
+    let location = AppConstants.appName
+    let symbolName = "note.text"
+    let summary = "Notes are added to the \(AppConstants.appName) folder"
+    static let notesBundleID = "com.apple.Notes"
+    let openAppBundleID: String? = AppleNotesDestination.notesBundleID
 
     let settings: AppleNotesSettings
     private let runner: any ScriptRunning
@@ -56,20 +61,7 @@ final class AppleNotesDestination: NoteDestination {
     """
 
     static let permissionRecovery = Recovery(
-        status: "Permission denied - Open System Settings",
-        title: "Notes Permission Required",
-        instructions: """
-        To save notes, please grant permission:
-        
-        1. Open System Settings
-        2. Go to Privacy & Security
-        3. Click on "Automation"
-        4. Find "\(AppConstants.appName)" in the list
-        5. Allow "Notes" and "Shortcuts Events" Access
-        
-        Then try saving again.
-        """,
-        actionTitle: "Open System Settings",
+        hint: "Privacy & Security › Automation: allow Notes and Shortcuts Events",
         actionURL: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")
     )
 
@@ -92,7 +84,7 @@ final class AppleNotesDestination: NoteDestination {
                 print("Shortcut failed: \(error)")
                 try await saveWithAppleScript(note)
                 settings.isShortcutVerified = false
-                return SaveReceipt(warning: "Saved (shortcut failed)")
+                return SaveReceipt(warning: "Saved directly. The Shortcut didn't respond")
             }
         } catch let error as ScriptError {
             throw Self.destinationError(for: error)

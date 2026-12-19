@@ -1,0 +1,73 @@
+//
+//  SettingsRootView.swift
+//  JotDown
+//
+
+import SwiftUI
+
+enum SettingsPane: String, CaseIterable, Identifiable {
+    case general = "General"
+    case destination = "Destination"
+    case about = "About"
+
+    var id: String { rawValue }
+
+    @ViewBuilder var icon: some View {
+        switch self {
+        case .general:
+            AppTile(systemImage: "gearshape.fill", fill: AnyShapeStyle(Color(hex: 0x8E8E93)), foreground: .white)
+        case .destination:
+            // The artwork has a margin of its own, which the scale takes away
+            Image("ShortcutsIcon")
+                .resizable()
+                .interpolation(.high)
+                .scaledToFit()
+                .scaleEffect(1.24)
+                .frame(width: 22, height: 22)
+                .clipped()
+                .accessibilityHidden(true)
+        case .about:
+            AppTile(systemImage: "info", fill: AnyShapeStyle(Color(hex: 0x8E8E93)), foreground: .white)
+        }
+    }
+}
+
+/// The settings window: a sidebar and the pane it selects
+struct SettingsRootView: View {
+    @ObservedObject var settings: SettingsStore
+    let destinations: DestinationRegistry
+    let updater: UpdaterService
+
+    @State private var selection: SettingsPane? = .general
+
+    var body: some View {
+        NavigationSplitView {
+            List(SettingsPane.allCases, selection: $selection) { pane in
+                Label { Text(pane.rawValue) } icon: { pane.icon }
+                    .tag(pane)
+            }
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(212)
+            .accessibilityLabel("Settings sections")
+        } detail: {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Text((selection ?? .general).rawValue)
+                        .font(.system(size: 20, weight: .bold))
+                        .accessibilityAddTraits(.isHeader)
+                    switch selection ?? .general {
+                    case .general: GeneralPane(settings: settings, updater: updater)
+                    case .destination: DestinationPane(destinations: destinations, settings: settings)
+                    case .about: AboutView()
+                    }
+                }
+                .padding(.horizontal, 30)
+                .padding(.top, 14)
+                .padding(.bottom, 24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .toolbar(removing: .sidebarToggle)
+        .frame(minWidth: 680, minHeight: 560)
+    }
+}

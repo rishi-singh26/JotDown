@@ -17,25 +17,25 @@ final class SettingsTests: XCTestCase {
         store.remove()
     }
 
-    func testTabs() throws {
+    func testSettingsWindowHostsTheSidebar() throws {
         let controller = SettingsWindowController(
             settings: container.settings,
             destinations: container.destinations,
             updater: container.updater
         )
-        let tabs = try XCTUnwrap(controller.window?.contentViewController as? SettingsTabViewController)
-
-        XCTAssertEqual(tabs.tabViewItems.map(\.label), ["Settings", "Shortcuts", "About"])
-        XCTAssertTrue(tabs.tabViewItems.allSatisfy { $0.image != nil })
+        XCTAssertTrue(controller.window?.contentViewController is NSHostingController<SettingsRootView>)
+        XCTAssertEqual(SettingsPane.allCases.map(\.rawValue), ["General", "Destination", "About"])
     }
 
     func testViewsRender() {
-        assertRenders(SettingsView(settings: container.settings, updater: container.updater))
-        assertRenders(ShortcutsSetupView(destination: AppleNotesDestination(settings: store.notesSettings, runner: FakeScriptRunner())))
+        assertRenders(SettingsRootView(settings: container.settings, destinations: container.destinations, updater: container.updater))
+        assertRenders(GeneralPane(settings: container.settings, updater: container.updater))
+        assertRenders(DestinationPane(destinations: container.destinations, settings: container.settings))
+        assertRenders(AppleNotesSettingsView(destination: AppleNotesDestination(settings: store.notesSettings, runner: FakeScriptRunner())))
         assertRenders(AboutView())
-        assertRenders(MacCustomSection(header: "Header", footer: "Footer") { Text("Content") })
-        assertRenders(QuickPadView(settings: container.settings, model: container.editor, onQuit: {}, openSettings: {}))
-        assertRenders(QuickPadView(settings: container.settings, model: container.editor, onQuit: {}, openSettings: {}, isWindow: true))
+        assertRenders(WelcomeView(getStarted: {}))
+        assertRenders(QuickPadView(settings: container.settings, model: container.editor))
+        assertRenders(QuickPadView(settings: container.settings, model: container.editor, isWindow: true))
     }
 
     private func assertRenders(_ view: some View, file: StaticString = #filePath, line: UInt = #line) {

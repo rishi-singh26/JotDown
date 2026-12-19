@@ -26,6 +26,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItemController: StatusItemController?
     private(set) var settingsWindowController: SettingsWindowController?
     private(set) var jotDownWindowController: NoteWindowController?
+    private(set) var welcomeWindowController: WelcomeWindowController?
     
     func applicationDidFinishLaunching(_ notification: Notification) {
         container.updater.start()
@@ -35,7 +36,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         // The status item and popover must exist before a hotkey can use them
         statusItemController = StatusItemController(
-            content: NSHostingController(rootView: makeEditorView(isWindow: false))
+            content: NSHostingController(rootView: makeEditorView(isWindow: false, pin: PinState()))
         )
         
         MainMenuBuilder.install(for: self)
@@ -43,6 +44,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             togglePopover: { [weak self] in self?.togglePopover() },
             openWindow: { [weak self] in self?.openJotDownWindow() }
         )
+        
+        if OnboardingState(defaults: AppEnvironment.defaults).shouldShow() {
+            openWelcomeWindow()
+        }
     }
     
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
@@ -57,13 +62,34 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.terminate(nil)
     }
     
-    private func makeEditorView(isWindow: Bool) -> QuickPadView {
+    @objc func copyNote() {
+        container.editor.copyNote()
+    }
+
+    @objc func clearDraft() {
+        container.editor.requestClearDraft()
+    }
+
+    @objc func checkForUpdates() {
+        container.updater.checkForUpdates()
+    }
+
+    private func makeEditorView(isWindow: Bool, pin: PinState) -> QuickPadView {
         QuickPadView(
             settings: container.settings,
             model: container.editor,
-            onQuit: { [weak self] in self?.quitApp() },
-            openSettings: { [weak self] in self?.openSettingsWindow() },
-            togglePin: { [weak self] in self?.togglePinToTop() },
+            pin: pin,
+            actions: EditorActions(
+                openWindow: { [weak self] in
+                    self?.openJotDownWindow()
+                    self?.statusItemController?.closePopover()
+                },
+                showPopup: { [weak self] in self?.statusItemController?.showPopover() },
+                togglePin: { [weak self] in self?.togglePinToTop() },
+                openSettings: { [weak self] in self?.openSettingsWindow() },
+                checkForUpdates: { [weak self] in self?.checkForUpdates() },
+                quit: { [weak self] in self?.quitApp() }
+            ),
             isWindow: isWindow
         )
     }
@@ -85,8 +111,10 @@ extension AppDelegate {
     
     @objc func openJotDownWindow() {
         if jotDownWindowController == nil {
+            let pin = PinState()
             jotDownWindowController = NoteWindowController(
-                content: NSHostingController(rootView: makeEditorView(isWindow: true)),
+                content: NSHostingController(rootView: makeEditorView(isWindow: true, pin: pin)),
+                pin: pin,
                 onClose: { [weak self] in self?.jotDownWindowDidClose() }
             )
             presenter.showInDock()
@@ -129,6 +157,25 @@ extension AppDelegate {
     }
 }
 
+// MARK: - Welcome Window
+extension AppDelegate {
+    func openWelcomeWindow() {
+        if welcomeWindowController == nil {
+            welcomeWindowController = WelcomeWindowController(onClose: { [weak self] in self?.welcomeWindowDidClose() })
+            presenter.showInDock()
+        }
+        welcomeWindowController?.showWindow(nil)
+        presenter.bringToFront(welcomeWindowController?.window)
+    }
+    
+    private func welcomeWindowDidClose() {
+        // Closing it any way counts, so it is never shown twice
+        OnboardingState(defaults: AppEnvironment.defaults).isCompleted = true
+        welcomeWindowController = nil
+        hideFromDockIfNoWindows()
+    }
+}
+
 // MARK: - Focus and Dock
 extension AppDelegate {
     var activateApp: @MainActor () -> Void {
@@ -137,7 +184,7 @@ extension AppDelegate {
     }
     
     private func hideFromDockIfNoWindows() {
-        if jotDownWindowController == nil && settingsWindowController == nil {
+        if jotDownWindowController == nil && settingsWindowController == nil && welcomeWindowController == nil {
             presenter.hideFromDock()
         }
     }

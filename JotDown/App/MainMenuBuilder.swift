@@ -32,6 +32,15 @@ enum MainMenuBuilder {
         editMenu.addItem(NSMenuItem(title: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v"))
         editMenu.addItem(NSMenuItem.separator())
         editMenu.addItem(NSMenuItem(title: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"))
+        editMenu.addItem(NSMenuItem.separator())
+        let copyNoteItem = NSMenuItem(title: "Copy Note", action: #selector(AppDelegate.copyNote), keyEquivalent: "c")
+        copyNoteItem.keyEquivalentModifierMask = [.command, .shift]
+        copyNoteItem.target = delegate
+        editMenu.addItem(copyNoteItem)
+        let clearDraftItem = NSMenuItem(title: "Clear Draft…", action: #selector(AppDelegate.clearDraft), keyEquivalent: "\u{8}")
+        clearDraftItem.keyEquivalentModifierMask = [.command, .shift]
+        clearDraftItem.target = delegate
+        editMenu.addItem(clearDraftItem)
 
         // Window menu
         let windowMenu = addSubmenu(to: mainMenu, title: "Window")

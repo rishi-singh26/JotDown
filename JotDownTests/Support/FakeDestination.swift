@@ -5,7 +5,6 @@
 final class FakeDestination: NoteDestination {
     let id: String
     let name: String
-    let failureHint = "Check the fake"
     private(set) var notes: [Note] = []
     var result: Result<SaveReceipt, Error> = .success(SaveReceipt())
 

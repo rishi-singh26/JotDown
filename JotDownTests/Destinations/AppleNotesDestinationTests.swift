@@ -85,7 +85,7 @@ final class AppleNotesDestinationTests: XCTestCase {
 
         let receipt = try await destination.save(Note(text: "note", monospaced: false))
 
-        XCTAssertEqual(receipt.warning, "Saved (shortcut failed)")
+        XCTAssertEqual(receipt.warning, "Saved directly. The Shortcut didn't respond")
         XCTAssertEqual(runner.calls.map(\.script), [AppleNotesDestination.shortcutScript, AppleNotesDestination.notesScript])
         XCTAssertFalse(store.notesSettings.isShortcutVerified)
         XCTAssertFalse(store.notesSettings.useShortcutToSave)

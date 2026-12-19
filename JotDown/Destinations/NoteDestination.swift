@@ -18,10 +18,8 @@ struct SaveReceipt: Equatable {
 
 /// Something the user has to fix before a destination can save
 struct Recovery: Equatable {
-    let status: String
-    let title: String
-    let instructions: String
-    let actionTitle: String
+    /// Where to go and what to allow, shown under the banner's title
+    let hint: String
     let actionURL: URL?
 }
 
@@ -37,10 +35,31 @@ enum DestinationError: Error, Equatable {
 protocol NoteDestination: AnyObject {
     /// Stored in `UserDefaults`, so it must never change
     var id: String { get }
-    /// Shown on the save button and in status messages
+    /// Shown on the destination picker and in status messages
     var name: String { get }
-    /// Advice shown when saving fails
-    var failureHint: String { get }
+    /// The name with its maker, for places with room such as the settings
+    var displayName: String { get }
+    /// Where in the destination notes end up, such as a folder. Empty when there is no such place
+    var location: String { get }
+    /// One line about where notes go, shown in the settings
+    var summary: String { get }
+    /// An SF Symbol for the destination
+    var symbolName: String { get }
+    /// The app to open when the user wants to look at saved notes
+    var openAppBundleID: String? { get }
     /// Throws `DestinationError` for failures the editor can explain
     func save(_ note: Note) async throws -> SaveReceipt
+}
+
+extension NoteDestination {
+    var displayName: String { name }
+    var location: String { "" }
+    var summary: String { "Notes are saved to \(displayLocation)" }
+    var symbolName: String { "note.text" }
+    var openAppBundleID: String? { nil }
+
+    /// "Notes › JotDown", or just the name
+    var displayLocation: String {
+        location.isEmpty ? name : "\(name) › \(location)"
+    }
 }

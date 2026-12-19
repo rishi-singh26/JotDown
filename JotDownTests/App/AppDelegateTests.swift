@@ -32,6 +32,31 @@ final class AppDelegateTests: XCTestCase {
         try XCTUnwrap(menuItems.first { $0.title == title }, "No menu item \(title)")
     }
 
+    // MARK: - Menu shortcuts
+    /// The editor's ⋯ menu only shows these keys, so the main menu is the one place which handles them
+    func testNoteShortcutsLiveInTheMainMenu() throws {
+        let copy = try item(titled: "Copy Note")
+        XCTAssertEqual(copy.keyEquivalent, "c")
+        XCTAssertEqual(copy.keyEquivalentModifierMask, [.command, .shift])
+        XCTAssertTrue(copy.target === delegate)
+
+        let clear = try item(titled: "Clear Draft…")
+        XCTAssertEqual(clear.keyEquivalent, "\u{8}")
+        XCTAssertEqual(clear.keyEquivalentModifierMask, [.command, .shift])
+        XCTAssertTrue(clear.target === delegate)
+    }
+
+    func testEachKeyEquivalentBelongsToOneMenuItem() {
+        let keyed = menuItems.filter { !$0.keyEquivalent.isEmpty }
+        // The system adds items of its own, such as Emoji & Symbols, which can show up twice
+        var owners: [String: Set<String>] = [:]
+        for menuItem in keyed {
+            owners["\(menuItem.keyEquivalentModifierMask.rawValue)-\(menuItem.keyEquivalent)", default: []].insert(menuItem.title)
+        }
+        let shared = owners.filter { $0.value.count > 1 }
+        XCTAssertTrue(shared.isEmpty, "A key is used by two menu items: \(shared)")
+    }
+
     // MARK: - Launch
     func testStatusItemAndPopoverAreReady() {
         XCTAssertNotNil(delegate.statusItem.button?.image)
@@ -92,6 +117,14 @@ final class AppDelegateTests: XCTestCase {
         XCTAssertEqual(delegate.jotDownWindowController?.window?.level, .normal)
     }
 
+    func testPinStateFollowsTheWindow() throws {
+        delegate.openJotDownWindow()
+        let pin = try XCTUnwrap(delegate.jotDownWindowController?.pin)
+        XCTAssertFalse(pin.isPinned)
+        delegate.togglePinToTop()
+        XCTAssertTrue(pin.isPinned)
+    }
+
     func testPinWithoutAWindowDoesNothing() {
         delegate.togglePinToTop()
         XCTAssertFalse(delegate.isPinnedToTop)
@@ -100,7 +133,10 @@ final class AppDelegateTests: XCTestCase {
     func testWindowFrameIsSavedAndRestored() throws {
         delegate.openJotDownWindow()
         let window = try XCTUnwrap(delegate.jotDownWindowController?.window)
-        window.setFrame(NSRect(x: 120, y: 140, width: 720, height: 520), display: true)
+        // Inside the screen the window is on: with several displays a frame placed by hand may belong to another
+        // one than the system restores it to
+        let area = (window.screen ?? NSScreen.main ?? NSScreen.screens[0]).visibleFrame
+        window.setFrame(NSRect(x: area.minX + 120, y: area.minY + 140, width: 720, height: 520), display: true)
         let frame = window.frame
         window.close()
 
@@ -143,7 +179,7 @@ final class AppDelegateTests: XCTestCase {
     func testPopoverCanOpenSettings() throws {
         let host = try XCTUnwrap(delegate.popover.contentViewController as? NSHostingController<QuickPadView>)
 
-        host.rootView.openSettings()
+        host.rootView.actions.openSettings()
 
         XCTAssertNotNil(delegate.settingsWindowController)
     }
@@ -154,9 +190,9 @@ final class AppDelegateTests: XCTestCase {
         let host = try XCTUnwrap(content.subviews.compactMap { $0 as? NSHostingView<QuickPadView> }.first)
 
         XCTAssertTrue(host.rootView.isWindow)
-        host.rootView.togglePin()
+        host.rootView.actions.togglePin()
         XCTAssertTrue(delegate.isPinnedToTop)
-        host.rootView.openSettings()
+        host.rootView.actions.openSettings()
         XCTAssertNotNil(delegate.settingsWindowController)
     }
 }
