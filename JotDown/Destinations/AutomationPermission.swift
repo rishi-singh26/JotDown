@@ -17,6 +17,9 @@ enum AutomationStatus: Equatable {
 /// Whether JotDown may control another app
 protocol AutomationPermissionChecking: Sendable {
     func status(bundleID: String) async -> AutomationStatus
+    /// Like `status`, but starts the app hidden if it is not running and quits it again, so there is
+    /// always an answer. It never shows the macOS prompt
+    func check(bundleID: String) async -> AutomationStatus
     /// Starts the app if needed and lets macOS ask the user
     func request(bundleID: String) async -> AutomationStatus
 }
@@ -39,6 +42,13 @@ struct SystemAutomationPermission: AutomationPermissionChecking {
     func status(bundleID: String) async -> AutomationStatus {
         // The call can wait for the user, so it never runs on the main thread
         await Task.detached { Self.determine(bundleID: bundleID, ask: false) }.value
+    }
+
+    func check(bundleID: String) async -> AutomationStatus {
+        let launched = await Self.launchInBackground(bundleID: bundleID)
+        let status = await Task.detached { Self.determine(bundleID: bundleID, ask: false) }.value
+        await Self.quitIfStillHidden(launched)
+        return status
     }
 
     func request(bundleID: String) async -> AutomationStatus {

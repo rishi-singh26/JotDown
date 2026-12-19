@@ -145,6 +145,53 @@ final class AppDelegateTests: XCTestCase {
         XCTAssertEqual(delegate.jotDownWindowController?.window?.frame, frame)
     }
 
+    // MARK: - Settings pages
+    func testShowingDestinationSettingsOpensTheDestinationPage() {
+        delegate.showDestinationSettings(focus: AutomationTarget.notes.rawValue)
+
+        XCTAssertNotNil(delegate.settingsWindowController?.window)
+        XCTAssertEqual(delegate.settingsNavigator.pane, .destination)
+        XCTAssertEqual(delegate.settingsNavigator.focus, AutomationTarget.notes.rawValue)
+    }
+
+    func testSettingsWhichAreAlreadyOpenMoveToTheDestinationPage() {
+        delegate.openSettingsWindow()
+        let controller = delegate.settingsWindowController
+        delegate.settingsNavigator.show(.about)
+
+        delegate.showDestinationSettings(focus: AppleNotesDestination.shortcutFocus)
+
+        XCTAssertTrue(delegate.settingsWindowController === controller, "The open window is reused")
+        XCTAssertEqual(delegate.settingsNavigator.pane, .destination)
+        XCTAssertEqual(delegate.settingsNavigator.focus, AppleNotesDestination.shortcutFocus)
+    }
+
+    func testOpeningSettingsFromTheMenuLeavesThePageAlone() {
+        delegate.settingsNavigator.show(.about)
+
+        delegate.openSettingsWindow()
+
+        XCTAssertEqual(delegate.settingsNavigator.pane, .about)
+    }
+
+    func testClosingTheSettingsStartsOverOnTheFirstPage() {
+        delegate.showDestinationSettings(focus: AutomationTarget.shortcutsEvents.rawValue)
+
+        delegate.settingsWindowController?.window?.close()
+
+        XCTAssertNil(delegate.settingsWindowController)
+        XCTAssertEqual(delegate.settingsNavigator.pane, .general)
+        XCTAssertNil(delegate.settingsNavigator.focus)
+    }
+
+    func testTheEditorOpensTheSettingsThroughTheApp() {
+        delegate.editor.openDestinationSettings(AppleNotesDestination.shortcutFocus)
+
+        XCTAssertEqual(delegate.settingsNavigator.pane, .destination)
+        XCTAssertEqual(delegate.settingsNavigator.focus, AppleNotesDestination.shortcutFocus)
+        XCTAssertNotNil(delegate.settingsWindowController)
+    }
+
     // MARK: - Dock and popover
     func testDockIconFollowsOpenWindows() {
         delegate.openJotDownWindow()

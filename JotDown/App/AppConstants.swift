@@ -22,6 +22,8 @@ class AppConstants {
         static let popupTranslucent = "popupTranslucent"
         static let shortcutVerified = "shortcutVerified"
         static let useShortcutToSave = "useShortcutToSave"
+        static let notesPermission = "notesPermission"
+        static let shortcutsPermission = "shortcutsPermission"
         static let defaultDestination = "defaultDestination"
         static let onboardingCompleted = "hasCompletedOnboarding"
     }

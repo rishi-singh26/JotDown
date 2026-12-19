@@ -8,23 +8,28 @@ import KeyboardShortcuts
 
 /// The first thing a new user sees
 struct WelcomeView: View {
-    let permission: any AutomationPermissionChecking
     let getStarted: () -> Void
 
     @Environment(\.openURL) private var openURL
     @StateObject private var launchAtLogin = LaunchAtLoginManager()
-    @State private var notesStatus: AutomationStatus = .notDetermined
-    @State private var isRequesting = false
+    @StateObject private var access: AutomationAccess
 
-    init(permission: any AutomationPermissionChecking = SystemAutomationPermission(), getStarted: @escaping () -> Void) {
-        self.permission = permission
+    init(
+        settings: AppleNotesSettings,
+        permission: any AutomationPermissionChecking = SystemAutomationPermission(),
+        getStarted: @escaping () -> Void
+    ) {
         self.getStarted = getStarted
+        _access = StateObject(wrappedValue: AutomationAccess(checker: permission, settings: settings))
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            AppTile(size: 68)
-                .padding(.top, 34)
+            Image("AppIconImage")
+                .resizable()
+                .frame(width: 76, height: 76)
+                .accessibilityHidden(true)
+                .padding(.top, 30)
             Text("Welcome to \(AppConstants.appName)")
                 .font(.system(size: 24, weight: .bold))
                 .padding(.top, 16)
@@ -44,23 +49,20 @@ struct WelcomeView: View {
                 ) {
                     KeyCaps(shortcut: KeyboardShortcuts.getShortcut(for: .toggleMenuBarPopup))
                 }
+                permissionRow(
+                    target: .notes, icon: "lock.fill", tint: Color(hex: 0xFF9500),
+                    title: "Save with AppleScript",
+                    detail: "Lets \(AppConstants.appName) add notes to Apple Notes, in a folder named \(AppConstants.appName)."
+                )
+                permissionRow(
+                    target: .shortcutsEvents, icon: "bolt.fill", tint: Color(hex: 0x5B7CFA),
+                    title: "Send with a Shortcut",
+                    detail: "Optional. Lets \(AppConstants.appName) run the shortcut, which saves without opening Notes."
+                )
                 row(
-                    icon: "lock.fill", tint: Color(hex: 0xFF9500),
-                    title: "Let \(AppConstants.appName) save to Notes",
-                    detail: notesStatus == .allowed ? "Allowed. Notes go into a folder named \(AppConstants.appName)." : "macOS asks once. Notes go into a folder named \(AppConstants.appName)."
-                ) {
-                    if notesStatus == .allowed {
-                        StatusBadge(title: "Allowed", tone: .good)
-                    } else {
-                        Button("Allow…") { Task { await allow() } }
-                            .buttonStyle(PillButtonStyle())
-                            .disabled(isRequesting)
-                    }
-                }
-                row(
-                    icon: "bolt.fill", tint: Color(hex: 0x5B7CFA),
-                    title: "Send without opening Notes",
-                    detail: "Optional. Adds the “\(AppleNotesDestination.shortcutName)” shortcut.",
+                    icon: "plus.app.fill", tint: Color(hex: 0x34C759),
+                    title: "Add the shortcut",
+                    detail: "Adds “\(AppleNotesDestination.shortcutName)”. Verify it afterwards in Settings.",
                     showsDivider: false
                 ) {
                     Button("Add Shortcut") {
@@ -95,18 +97,35 @@ struct WelcomeView: View {
         }
         .padding(.horizontal, 28)
         .padding(.bottom, 22)
-        .frame(width: 520, height: 548)
-        .task { notesStatus = await permission.status(bundleID: AppleNotesDestination.notesBundleID) }
+        .frame(width: 520, height: 624)
+        .task { await access.refresh() }
+        // The user may have allowed an app in System Settings and come back
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await access.refresh() }
+        }
     }
 
     private func hotkeyText(_ name: KeyboardShortcuts.Name) -> String {
         KeyboardShortcuts.getShortcut(for: name)?.description ?? "(none)"
     }
 
-    private func allow() async {
-        isRequesting = true
-        notesStatus = await permission.request(bundleID: AppleNotesDestination.notesBundleID)
-        isRequesting = false
+    /// Either permission can be given, or both; neither is needed to get started
+    private func permissionRow(target: AutomationTarget, icon: String, tint: Color, title: String, detail: String) -> some View {
+        let status = access.status(of: target)
+        return row(icon: icon, tint: tint, title: title, detail: status == .allowed ? "Allowed. \(detail)" : "macOS asks once. \(detail)") {
+            if status == .allowed {
+                StatusBadge(title: "Allowed", tone: .good)
+            } else if status == .denied {
+                Button("Privacy Settings…") {
+                    if let url = AppleNotesDestination.automationSettingsURL { openURL(url) }
+                }
+                .buttonStyle(PillButtonStyle())
+            } else {
+                Button("Allow…") { Task { await access.request(target) } }
+                    .buttonStyle(PillButtonStyle())
+                    .disabled(access.requesting.contains(target))
+            }
+        }
     }
 
     private func row<Trailing: View>(

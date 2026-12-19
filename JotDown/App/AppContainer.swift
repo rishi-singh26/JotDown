@@ -10,13 +10,16 @@ import Foundation
 final class AppContainer {
     let settings: SettingsStore
     let destinations: DestinationRegistry
+    let appleNotesSettings: AppleNotesSettings
+    let settingsNavigator = SettingsNavigator()
     let editor: NoteEditorModel
     let updater = UpdaterService()
 
     init(defaults: UserDefaults = AppEnvironment.defaults, runner: any ScriptRunning = OSAScriptRunner()) {
         settings = SettingsStore(defaults: defaults)
 
-        let appleNotes = AppleNotesDestination(settings: AppleNotesSettings(defaults: defaults), runner: runner)
+        appleNotesSettings = AppleNotesSettings(defaults: defaults)
+        let appleNotes = AppleNotesDestination(settings: appleNotesSettings, runner: runner)
         destinations = DestinationRegistry([appleNotes], settings: settings)
 
         editor = NoteEditorModel(settings: settings, destinations: destinations)

@@ -26,7 +26,6 @@ struct QuickPadView: View {
     let actions: EditorActions
     var isWindow: Bool
 
-    /// Room for the window's close, minimise and zoom buttons
     /// Room for the traffic lights, which are as far from the left edge as from the top
     private static let trafficLightsWidth: CGFloat = 88
     private static let windowTopPadding: CGFloat = 10
@@ -118,22 +117,41 @@ struct QuickPadView: View {
         .padding(.bottom, 8)
     }
 
+    /// How notes are sent, or where in the destination they go when there is no choice of method
+    private var pillDetail: String? {
+        if let method = model.currentMethodTitle { return method }
+        guard !model.destinationLocation.isEmpty, model.destinationLocation != model.destinationName else { return nil }
+        return model.destinationLocation.components(separatedBy: " › ").last
+    }
+
     private var destinationMenu: some View {
         Menu {
-            ForEach(model.destinationOptions, id: \.id) { destination in
-                Toggle(destination.displayLocation, isOn: Binding(
-                    get: { destination.id == model.destinationID },
-                    set: { _ in model.selectDestination(id: destination.id) }
-                ))
+            if model.destinationOptions.count > 1 || model.saveMethods.isEmpty {
+                ForEach(model.destinationOptions, id: \.id) { destination in
+                    Toggle(destination.displayLocation, isOn: Binding(
+                        get: { destination.id == model.destinationID },
+                        set: { _ in model.selectDestination(id: destination.id) }
+                    ))
+                }
+            }
+            if !model.saveMethods.isEmpty {
+                Section("Send with") {
+                    ForEach(model.saveMethods) { method in
+                        Toggle(method.title, isOn: Binding(
+                            get: { method.id == model.currentSaveMethodID },
+                            // A method which cannot be used yet opens the settings and the choice stays
+                            set: { _ in model.selectSaveMethod(id: method.id) }
+                        ))
+                    }
+                }
             }
         } label: {
             HStack(spacing: 6) {
                 AppTile(systemImage: model.destinationSymbol, size: 20)
                 Text(model.destinationName)
-                if !model.destinationLocation.isEmpty, model.destinationLocation != model.destinationName {
+                if let detail = pillDetail {
                     Text("›").foregroundStyle(Theme.secondaryText)
-                    Text(model.destinationLocation.components(separatedBy: " › ").last ?? "")
-                        .foregroundStyle(Theme.secondaryText)
+                    Text(detail).foregroundStyle(Theme.secondaryText)
                 }
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.system(size: 9, weight: .semibold))
@@ -150,7 +168,7 @@ struct QuickPadView: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
-        .accessibilityLabel("Destination: \(model.destinationLocation)")
+        .accessibilityLabel("Destination: \(model.destinationLocation)" + (model.currentMethodTitle.map { ", sending with \($0)" } ?? ""))
     }
 
     /// The keys belong to the main menu, which also works while a window has focus. Registering them

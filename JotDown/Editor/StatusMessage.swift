@@ -15,7 +15,8 @@ enum StatusMessage: Equatable {
     case saved(destination: String)
     case savedWithWarning(String)
     case saveFailed
-    case actionRequired
+    /// Something to fix in the settings, said in a few words
+    case attention(String)
     case timedOut
 
     var text: String {
@@ -27,7 +28,7 @@ enum StatusMessage: Equatable {
         case .saved(let destination): "Saved to \(destination)"
         case .savedWithWarning(let warning): warning
         case .saveFailed: "Save failed"
-        case .actionRequired: "Action required"
+        case .attention(let text): text
         case .timedOut: "Timed out"
         }
     }
@@ -37,7 +38,7 @@ enum StatusMessage: Equatable {
         case .readyToWrite: Theme.secondaryText
         case .typing, .saving: Theme.statusBlue
         case .saved: Theme.statusGreen
-        case .nothingToSave, .savedWithWarning, .actionRequired: Theme.statusOrange
+        case .nothingToSave, .savedWithWarning, .attention: Theme.statusOrange
         case .saveFailed, .timedOut: Theme.statusRed
         }
     }

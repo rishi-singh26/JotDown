@@ -102,15 +102,29 @@ final class AppleNotesDestinationTests: XCTestCase {
         XCTAssertTrue(store.notesSettings.useShortcutToSave)
     }
 
-    func testThrowsWhenBothWaysFail() async {
+    func testShortcutWithoutPermissionDoesNotFallBack() async {
         useShortcut()
         runner.handler = { _ in throw ScriptError.permissionDenied }
 
         let error = await error(saving: "note")
 
-        XCTAssertEqual(error, .actionRequired(AppleNotesDestination.permissionRecovery))
-        XCTAssertEqual(runner.calls.count, 2)
+        XCTAssertEqual(error, .actionRequired(AppleNotesDestination.permissionRecovery(for: .shortcutsEvents)))
+        XCTAssertEqual(runner.calls.count, 1, "Saving another way would hide that permission is missing")
+        XCTAssertEqual(runner.calls[0].script, AppleNotesDestination.shortcutScript)
         XCTAssertTrue(store.notesSettings.isShortcutVerified)
+        XCTAssertTrue(store.notesSettings.useShortcutToSave)
+    }
+
+    func testThrowsWhenTheShortcutFailsAndSoDoesAppleScript() async {
+        useShortcut()
+        runner.handler = { call in
+            throw call.script == AppleNotesDestination.shortcutScript ? ScriptError.failed("gone") : ScriptError.permissionDenied
+        }
+
+        let error = await error(saving: "note")
+
+        XCTAssertEqual(error, .actionRequired(AppleNotesDestination.permissionRecovery(for: .notes)))
+        XCTAssertEqual(runner.calls.count, 2)
     }
 
     func testScriptFailureKeepsItsMessage() async {
@@ -126,6 +140,19 @@ final class AppleNotesDestinationTests: XCTestCase {
         XCTAssertEqual(
             ScriptError(standardError: "execution error: Not authorized to send Apple events to Notes. (-1743)\n"),
             .permissionDenied
+        )
+        XCTAssertEqual(
+            ScriptError(standardError: "39:98: execution error: Not authorised to send Apple events to Shortcuts Events. (-1743)\n"),
+            .permissionDenied
+        )
+        XCTAssertEqual(
+            ScriptError(standardError: "execution error: Shortcuts Events got an error: Can\u{2019}t get shortcut \"JotDown Send to Notes\". (-1728)\n"),
+            .shortcutNotFound
+        )
+        // The same code from another script is an ordinary failure
+        XCTAssertEqual(
+            ScriptError(standardError: "execution error: Notes got an error: Can\u{2019}t get account \"iCloud\". (-1728)\n"),
+            .failed("execution error: Notes got an error: Can\u{2019}t get account \"iCloud\". (-1728)")
         )
         XCTAssertEqual(ScriptError(standardError: " boom (-2700)\n"), .failed("boom (-2700)"))
     }

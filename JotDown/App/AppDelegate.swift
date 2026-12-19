@@ -21,6 +21,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
     
     private let container = AppContainer()
+    var settingsNavigator: SettingsNavigator { container.settingsNavigator }
+    var editor: NoteEditorModel { container.editor }
     private let presenter = WindowPresenter()
     
     private var statusItemController: StatusItemController?
@@ -39,6 +41,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             content: NSHostingController(rootView: makeEditorView(isWindow: false, pin: PinState()))
         )
         
+        container.editor.openDestinationSettings = { [weak self] focus in self?.showDestinationSettings(focus: focus) }
+
         MainMenuBuilder.install(for: self)
         HotKeys.register(
             togglePopover: { [weak self] in self?.togglePopover() },
@@ -142,6 +146,8 @@ extension AppDelegate {
                 settings: container.settings,
                 destinations: container.destinations,
                 updater: container.updater,
+                navigator: container.settingsNavigator,
+                showWelcome: { [weak self] in self?.openWelcomeWindow() },
                 onClose: { [weak self] in self?.settingsWindowDidClose() }
             )
         }
@@ -151,7 +157,14 @@ extension AppDelegate {
         presenter.bringToFront(settingsWindowController?.window)
     }
     
+    /// Opens the settings where a problem can be fixed, with the row which needs attention marked
+    func showDestinationSettings(focus: String?) {
+        container.settingsNavigator.show(.destination, focus: focus)
+        openSettingsWindow()
+    }
+
     private func settingsWindowDidClose() {
+        container.settingsNavigator.reset()
         settingsWindowController = nil
         hideFromDockIfNoWindows()
     }
@@ -161,7 +174,7 @@ extension AppDelegate {
 extension AppDelegate {
     func openWelcomeWindow() {
         if welcomeWindowController == nil {
-            welcomeWindowController = WelcomeWindowController(onClose: { [weak self] in self?.welcomeWindowDidClose() })
+            welcomeWindowController = WelcomeWindowController(settings: container.appleNotesSettings, onClose: { [weak self] in self?.welcomeWindowDidClose() })
             presenter.showInDock()
         }
         welcomeWindowController?.showWindow(nil)

@@ -5,6 +5,7 @@
 
 import SwiftUI
 import AppKit
+import Combine
 
 /// State and logic of the note editor, shared by the popover and the window
 @MainActor
@@ -19,7 +20,10 @@ final class NoteEditorModel: ObservableObject {
     private let resetDelay: Duration
     private let pasteboard: NSPasteboard
     private let open: @MainActor (URL) -> Void
+    /// Opens the settings where `Recovery.focus` can be fixed. Set by the app, which owns the windows
+    var openDestinationSettings: @MainActor (_ focus: String?) -> Void = { _ in }
     private var resetTask: Task<Void, Never>?
+    private var destinationChanges: [AnyCancellable] = []
     private var textAfterSave: String?
 
     init(
@@ -34,6 +38,14 @@ final class NoteEditorModel: ObservableObject {
         self.resetDelay = resetDelay
         self.pasteboard = pasteboard
         self.open = open
+
+        // What the settings change about a destination, such as how it sends, shows in the pill too
+        destinationChanges = destinations.destinations.map { destination in
+            // Settings announce a change before it happens, so the view is told once it has
+            destination.changes
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] in self?.objectWillChange.send() }
+        }
     }
 
     var destinationName: String { destinations.current.name }
@@ -44,6 +56,36 @@ final class NoteEditorModel: ObservableObject {
 
     func selectDestination(id: String) {
         settings.defaultDestinationID = id
+    }
+
+    // MARK: - Save methods
+    var saveMethods: [SaveMethod] { destinations.current.saveMethods }
+    var currentSaveMethodID: String? { destinations.current.currentSaveMethodID }
+    var currentMethodTitle: String? { saveMethods.first { $0.id == currentSaveMethodID }?.title }
+
+    /// Switches to a method which can be used as far as is known. Otherwise the choice stays as it was and
+    /// the settings open where the problem can be fixed. Nothing is run to find out
+    func selectSaveMethod(id: String) {
+        let destination = destinations.current
+        if let recovery = destination.readiness(ofMethod: id) {
+            show(.attention(recovery.statusText))
+            openDestinationSettings(recovery.focus)
+            return
+        }
+        destination.selectSaveMethod(id: id)
+        objectWillChange.send()
+    }
+
+    /// Says what is missing in the status bar and above it, with a button to the settings which fix it
+    private func askToFix(_ recovery: Recovery) {
+        show(.attention(recovery.statusText), autoReset: false)
+        banner = EditorBanner(
+            kind: .warning,
+            title: recovery.title,
+            detail: recovery.message,
+            actionTitle: "Open Settings",
+            action: { [weak self] in self?.openDestinationSettings(recovery.focus) }
+        )
     }
 
     // MARK: - Saving
@@ -59,7 +101,10 @@ final class NoteEditorModel: ObservableObject {
             return
         }
 
+        // Nothing is checked beforehand: a remembered "denied" may be out of date, as the user can allow the
+        // app in System Settings at any time. The destination reports what is really missing
         let destination = destinations.current
+
         isSaving = true
         resetTask?.cancel()
         resetTask = nil
@@ -78,16 +123,7 @@ final class NoteEditorModel: ObservableObject {
             isSaving = false
         } catch DestinationError.actionRequired(let recovery) {
             isSaving = false
-            show(.actionRequired, autoReset: false)
-            banner = EditorBanner(
-                kind: .warning,
-                title: "Allow \(AppConstants.appName) to control \(destination.name)",
-                detail: recovery.hint,
-                actionTitle: "Open…",
-                action: { [weak self] in
-                    if let url = recovery.actionURL { self?.open(url) }
-                }
-            )
+            askToFix(recovery)
         } catch DestinationError.timedOut {
             isSaving = false
             show(.timedOut, autoReset: false)

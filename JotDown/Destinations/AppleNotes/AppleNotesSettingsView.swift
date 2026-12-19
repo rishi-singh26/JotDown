@@ -8,58 +8,44 @@ import SwiftUI
 /// How notes reach Apple Notes, and what JotDown may do there
 struct AppleNotesSettingsView: View {
     @Environment(\.openURL) private var openURL
+    @Environment(\.settingsFocus) private var focus
     @ObservedObject private var settings: AppleNotesSettings
     @StateObject private var verifier: ShortcutVerifier
-    @State private var permission: AutomationStatus = .targetNotRunning
-    @State private var isRequesting = false
+    @StateObject private var access: AutomationAccess
 
-    private let checker: any AutomationPermissionChecking
-
-    init(destination: AppleNotesDestination, checker: any AutomationPermissionChecking = SystemAutomationPermission()) {
+    init(
+        destination: AppleNotesDestination,
+        checker: any AutomationPermissionChecking = SystemAutomationPermission(),
+        shortcuts: any ShortcutLooking = SystemShortcutLookup()
+    ) {
         settings = destination.settings
-        self.checker = checker
+        _access = StateObject(wrappedValue: AutomationAccess(checker: checker, shortcuts: shortcuts, settings: destination.settings))
         _verifier = StateObject(wrappedValue: ShortcutVerifier(destination: destination))
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             SettingsGroup(title: "How notes are sent") {
-                radioRow(
-                    title: "Shortcut",
-                    detail: "Saves quietly in the background. Keep the shortcut named “\(AppleNotesDestination.shortcutName)”; you can change what it does. If it fails, \(AppConstants.appName) saves directly and tells you.",
-                    isSelected: settings.useShortcutToSave,
-                    isEnabled: settings.isShortcutVerified,
-                    select: { settings.useShortcutToSave = true }
-                ) {
-                    StatusBadge(title: settings.isShortcutVerified ? "Verified" : "Not verified", tone: settings.isShortcutVerified ? .good : .neutral)
-                } actions: {
-                    shortcutActions
+                // The same order as the destination menu in the editor
+                let methods = AppleNotesMethod.allCases
+                ForEach(Array(methods.enumerated()), id: \.element) { index, method in
+                    methodRow(method)
+                    if index < methods.count - 1 {
+                        Rectangle().fill(Theme.separator).frame(height: 1).padding(.horizontal, 14)
+                    }
                 }
-                Rectangle().fill(Theme.separator).frame(height: 1).padding(.horizontal, 14)
-                radioRow(
-                    title: "Directly",
-                    detail: "Uses AppleScript. Notes may open briefly in the background.",
-                    isSelected: !settings.useShortcutToSave,
-                    isEnabled: true,
-                    select: { settings.useShortcutToSave = false }
-                ) { EmptyView() } actions: { EmptyView() }
             }
 
             SettingsGroup(title: "Permissions") {
-                SettingsRow(title: "Control Apple Notes", detail: "Needed for direct saving and verification.", showsDivider: false) {
-                    HStack(spacing: 10) {
-                        permissionBadge
-                        Button(permission == .allowed || permission == .denied ? "Privacy Settings…" : "Allow…") {
-                            if permission == .allowed || permission == .denied {
-                                if let url = AppleNotesDestination.permissionRecovery.actionURL { openURL(url) }
-                            } else {
-                                Task { await requestPermission() }
-                            }
-                        }
-                        .buttonStyle(PillButtonStyle())
-                        .disabled(isRequesting)
-                    }
-                }
+                permissionRow(
+                    target: .notes, title: "Control Apple Notes",
+                    detail: "Needed to save with AppleScript.", showsDivider: true
+                )
+                permissionRow(
+                    target: .shortcutsEvents, title: "Control Shortcuts",
+                    detail: "Needed to send with the shortcut, and to verify it.", showsDivider: true
+                )
+                checkRow
             }
 
             Label("Monospaced text isn’t kept when sending with the Shortcut.", systemImage: "info.circle")
@@ -67,9 +53,9 @@ struct AppleNotesSettingsView: View {
                 .foregroundStyle(Theme.secondaryText)
                 .padding(.leading, 14)
         }
-        .task { await refreshPermission() }
+        .task { await access.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            Task { await refreshPermission() }
+            Task { await access.refresh() }
         }
         .alert("Could not verify shortcut!", isPresented: $verifier.showError) {
             Button("Ok", role: .cancel) { }
@@ -79,6 +65,36 @@ struct AppleNotesSettingsView: View {
     }
 
     // MARK: - Pieces
+    @ViewBuilder
+    private func methodRow(_ method: AppleNotesMethod) -> some View {
+        switch method {
+        case .appleScript:
+            radioRow(
+                title: AppleNotesMethod.appleScript.title,
+                detail: "Uses AppleScript. Notes may open briefly in the background.",
+                isSelected: settings.method == .appleScript,
+                isEnabled: true,
+                needsAttention: false,
+                select: { settings.method = .appleScript }
+            ) { EmptyView() } actions: { EmptyView() }
+        case .shortcut:
+            radioRow(
+                title: AppleNotesMethod.shortcut.title,
+                detail: "Saves quietly in the background. Keep the shortcut named “\(AppleNotesDestination.shortcutName)”; you can change what it does. If it fails, \(AppConstants.appName) saves directly and tells you.",
+                isSelected: settings.method == .shortcut,
+                isEnabled: settings.isShortcutVerified,
+                needsAttention: SettingsNavigator.isHighlighted(
+                    focus: focus, row: AppleNotesDestination.shortcutFocus, isResolved: settings.isShortcutVerified
+                ),
+                select: { settings.method = .shortcut }
+            ) {
+                StatusBadge(title: settings.isShortcutVerified ? "Verified" : "Not verified", tone: settings.isShortcutVerified ? .good : .neutral)
+            } actions: {
+                shortcutActions
+            }
+        }
+    }
+
     @ViewBuilder
     private var shortcutActions: some View {
         HStack(spacing: 8) {
@@ -102,14 +118,45 @@ struct AppleNotesSettingsView: View {
         .padding(.top, 10)
     }
 
-    @ViewBuilder
-    private var permissionBadge: some View {
-        switch permission {
-        case .allowed: StatusBadge(title: "Allowed", tone: .good)
-        case .denied: StatusBadge(title: "Not allowed", tone: .warning)
-        case .notDetermined: StatusBadge(title: "Not asked", tone: .neutral)
-        case .targetNotRunning: StatusBadge(title: "Not checked", tone: .neutral)
+    /// Looks both permissions up and whether the shortcut is still there
+    private var checkRow: some View {
+        SettingsRow(title: "Check permissions", detail: checkDetail, showsDivider: false) {
+            HStack(spacing: 8) {
+                if access.isChecking { ProgressView().controlSize(.small) }
+                Button("Check") { Task { await access.check() } }
+                    .buttonStyle(PillButtonStyle())
+                    .disabled(access.isChecking || access.isRequesting)
+            }
         }
+    }
+
+    private var checkDetail: String {
+        switch access.shortcutFound {
+        case true?: "Looks up both permissions and the shortcut. The shortcut was found."
+        case false?: "Looks up both permissions and the shortcut. The shortcut was not found, so it is no longer verified and notes are sent with AppleScript."
+        case nil: "Starts Notes and Shortcuts for a moment to ask them, without showing any prompt."
+        }
+    }
+
+    private func permissionRow(target: AutomationTarget, title: String, detail: String, showsDivider: Bool) -> some View {
+        let status = access.status(of: target)
+        let opensSettings = status == .allowed || status == .denied
+        let highlighted = SettingsNavigator.isHighlighted(focus: focus, row: target.rawValue, isResolved: status == .allowed)
+        return SettingsRow(title: title, detail: detail, showsDivider: showsDivider) {
+            HStack(spacing: 10) {
+                PermissionBadge(status: status)
+                Button(opensSettings ? "Privacy Settings…" : "Allow…") {
+                    if opensSettings {
+                        if let url = AppleNotesDestination.automationSettingsURL { openURL(url) }
+                    } else {
+                        Task { await access.request(target) }
+                    }
+                }
+                .buttonStyle(PillButtonStyle())
+                .disabled(access.requesting.contains(target) || access.isChecking)
+            }
+        }
+        .needsAttention(highlighted)
     }
 
     private func radioRow<Badge: View, Actions: View>(
@@ -117,6 +164,7 @@ struct AppleNotesSettingsView: View {
         detail: String,
         isSelected: Bool,
         isEnabled: Bool,
+        needsAttention: Bool,
         select: @escaping () -> Void,
         @ViewBuilder badge: () -> Badge,
         @ViewBuilder actions: () -> Actions
@@ -155,17 +203,22 @@ struct AppleNotesSettingsView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
+        .needsAttention(needsAttention)
     }
 
-    // MARK: - Permission
-    private func refreshPermission() async {
-        permission = await checker.status(bundleID: AppleNotesDestination.notesBundleID)
-    }
+}
 
-    private func requestPermission() async {
-        isRequesting = true
-        permission = await checker.request(bundleID: AppleNotesDestination.notesBundleID)
-        isRequesting = false
+/// How far a permission has got, as a badge
+struct PermissionBadge: View {
+    let status: AutomationStatus
+
+    var body: some View {
+        switch status {
+        case .allowed: StatusBadge(title: "Allowed", tone: .good)
+        case .denied: StatusBadge(title: "Not allowed", tone: .warning)
+        case .notDetermined: StatusBadge(title: "Not asked", tone: .neutral)
+        case .targetNotRunning: StatusBadge(title: "Not checked", tone: .neutral)
+        }
     }
 }
 

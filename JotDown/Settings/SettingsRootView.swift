@@ -9,6 +9,9 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     case general = "General"
     case destination = "Destination"
     case about = "About"
+    #if DEBUG
+    case developer = "Developer"
+    #endif
 
     var id: String { rawValue }
 
@@ -17,6 +20,9 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .general: "gearshape"
         case .destination: "note.text"
         case .about: "info.circle"
+        #if DEBUG
+        case .developer: "hammer"
+        #endif
         }
     }
 }
@@ -26,13 +32,22 @@ struct SettingsRootView: View {
     @ObservedObject var settings: SettingsStore
     let destinations: DestinationRegistry
     let updater: UpdaterService
+    let showWelcome: () -> Void
+    @ObservedObject var navigator: SettingsNavigator
 
-    @State private var selection: SettingsPane? = .general
+    init(settings: SettingsStore, destinations: DestinationRegistry, updater: UpdaterService, navigator: SettingsNavigator? = nil, showWelcome: @escaping () -> Void = {}) {
+        self.settings = settings
+        self.destinations = destinations
+        self.updater = updater
+        self.showWelcome = showWelcome
+        _navigator = ObservedObject(wrappedValue: navigator ?? SettingsNavigator())
+    }
+
     @State private var visibility: NavigationSplitViewVisibility = .all
 
     var body: some View {
         NavigationSplitView(columnVisibility: $visibility) {
-            List(SettingsPane.allCases, selection: $selection) { pane in
+            List(SettingsPane.allCases, selection: $navigator.pane) { pane in
                 Label(pane.rawValue, systemImage: pane.symbol)
                     .tag(pane)
             }
@@ -42,13 +57,13 @@ struct SettingsRootView: View {
         } detail: {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text((selection ?? .general).rawValue)
-                        .font(.system(size: 20, weight: .bold))
-                        .accessibilityAddTraits(.isHeader)
-                    switch selection ?? .general {
+                    switch navigator.pane ?? .general {
                     case .general: GeneralPane(settings: settings, updater: updater)
                     case .destination: DestinationPane(destinations: destinations, settings: settings)
                     case .about: AboutView()
+                    #if DEBUG
+                    case .developer: DeveloperPane(showWelcome: showWelcome)
+                    #endif
                     }
                 }
                 .padding(.horizontal, 30)
@@ -57,10 +72,13 @@ struct SettingsRootView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        // The system's own toggle is replaced, so there is exactly one and it follows a drag of the sidebar edge
+        // Pages scroll under the title bar, which needs the system's toolbar background to stay readable
+        .toolbarBackground(.visible, for: .windowToolbar)
+        // The system's own toggle does not show in this window (the title bar is not a full toolbar), so ours stands in for it.
+        // It is the only one, and it follows a drag of the sidebar edge
         .toolbar(removing: .sidebarToggle)
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItem(placement: .navigation) {
                 Button {
                     withAnimation { visibility = visibility == .detailOnly ? .all : .detailOnly }
                 } label: {
@@ -69,6 +87,7 @@ struct SettingsRootView: View {
                 .help("Show or hide the sidebar")
             }
         }
+        .environment(\.settingsFocus, navigator.focus)
         .frame(minWidth: 680, minHeight: 560)
     }
 }

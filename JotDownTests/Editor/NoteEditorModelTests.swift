@@ -1,4 +1,5 @@
 import XCTest
+import Combine
 @testable import JotDown
 
 @MainActor
@@ -7,6 +8,7 @@ final class NoteEditorModelTests: XCTestCase {
     private var runner: FakeScriptRunner!
     private var model: NoteEditorModel!
     private var opened: [URL] = []
+    private var settingsOpened: [String?] = []
     private let pasteboard = NSPasteboard(name: NSPasteboard.Name("JotDownTests.\(UUID().uuidString)"))
 
     private var settings: SettingsStore { store.settings }
@@ -15,6 +17,7 @@ final class NoteEditorModelTests: XCTestCase {
         store = TestStore()
         runner = FakeScriptRunner()
         opened = []
+        settingsOpened = []
         model = makeModel(resetDelay: .seconds(60))
     }
 
@@ -23,7 +26,7 @@ final class NoteEditorModelTests: XCTestCase {
     }
 
     private func makeModel(resetDelay: Duration, destination: (any NoteDestination)? = nil) -> NoteEditorModel {
-        NoteEditorModel(
+        let model = NoteEditorModel(
             settings: settings,
             destinations: DestinationRegistry(
                 [destination ?? AppleNotesDestination(settings: store.notesSettings, runner: runner)],
@@ -33,6 +36,8 @@ final class NoteEditorModelTests: XCTestCase {
             pasteboard: pasteboard,
             open: { [unowned self] url in opened.append(url) }
         )
+        model.openDestinationSettings = { [unowned self] focus in settingsOpened.append(focus) }
+        return model
     }
 
     func testBlankNoteIsNotSaved() async {
@@ -81,18 +86,43 @@ final class NoteEditorModelTests: XCTestCase {
         XCTAssertEqual(model.banner?.detail, "Your draft is safe and still here.")
     }
 
-    func testDeniedPermissionKeepsTheNoteAndExplains() async {
+    func testDeniedPermissionKeepsTheNoteAndSaysWhatToDo() async {
         settings.noteText = "keep me"
         runner.handler = { _ in throw ScriptError.permissionDenied }
+        let recovery = AppleNotesDestination.permissionRecovery(for: .notes)
 
         await model.save()
 
         XCTAssertEqual(settings.noteText, "keep me")
-        XCTAssertEqual(model.status, .actionRequired)
-        XCTAssertEqual(model.banner?.actionTitle, "Open…")
-        model.banner?.action()
-        XCTAssertEqual(opened, [AppleNotesDestination.permissionRecovery.actionURL])
+        XCTAssertEqual(model.status, .attention("Allow Notes in Settings"))
+        XCTAssertEqual(model.banner?.kind, .warning)
+        XCTAssertEqual(model.banner?.title, recovery.title)
+        XCTAssertEqual(model.banner?.detail, recovery.message)
+        XCTAssertEqual(model.banner?.actionTitle, "Open Settings")
+        XCTAssertTrue(settingsOpened.isEmpty, "Nothing opens until the user asks")
         XCTAssertFalse(model.isSaving)
+    }
+
+    func testAnOldDenialDoesNotStopSavingOnceTheUserAllowedTheApp() async {
+        settings.noteText = "note"
+        store.notesSettings.record(.denied, for: .notes)
+
+        await model.save()
+
+        XCTAssertNil(model.banner, "The remembered answer is out of date once the user allowed the app")
+        XCTAssertEqual(settings.noteText, "")
+        XCTAssertEqual(store.notesSettings.permission(for: .notes), .allowed)
+    }
+
+    func testTheBannersButtonOpensTheSettingsAtTheProblem() async {
+        settings.noteText = "keep me"
+        runner.handler = { _ in throw ScriptError.permissionDenied }
+        await model.save()
+
+        model.banner?.action()
+
+        XCTAssertEqual(settingsOpened, [AutomationTarget.notes.rawValue])
+        XCTAssertTrue(opened.isEmpty, "No page of System Settings is opened by the app any more")
     }
 
     func testCannotSaveTwiceAtOnce() async {
@@ -308,3 +338,318 @@ final class NoteEditorModelTests: XCTestCase {
         XCTAssertEqual(NoteEditorModel.remainingText(afterSaving: "ab", from: "xab"), "xab")
     }
 }
+
+
+// MARK: - Choosing how notes are sent
+@MainActor
+final class NoteEditorModelMethodTests: XCTestCase {
+    private var store: TestStore!
+    private var destination: FakeMethodDestination!
+    private var model: NoteEditorModel!
+    private var settingsOpened: [String?] = []
+
+    private let recovery = Recovery(title: "Fix it", message: "Explained", statusText: "Fix it in Settings", focus: "row")
+
+    override func setUp() async throws {
+        store = TestStore()
+        destination = FakeMethodDestination()
+        settingsOpened = []
+        model = NoteEditorModel(
+            settings: store.settings,
+            destinations: DestinationRegistry([destination], settings: store.settings),
+            resetDelay: .seconds(60),
+            pasteboard: NSPasteboard(name: NSPasteboard.Name("JotDownTests.\(UUID().uuidString)"))
+        )
+        model.openDestinationSettings = { [unowned self] focus in settingsOpened.append(focus) }
+    }
+
+    override func tearDown() async throws {
+        store.remove()
+    }
+
+    func testTheMethodsComeFromTheDestination() {
+        XCTAssertEqual(model.saveMethods.map(\.title), ["First", "Second"])
+        XCTAssertEqual(model.currentSaveMethodID, "first")
+        XCTAssertEqual(model.currentMethodTitle, "First")
+    }
+
+    func testADestinationWithoutMethodsHasNone() {
+        let plain = NoteEditorModel(
+            settings: store.settings,
+            destinations: DestinationRegistry([FakeDestination()], settings: store.settings)
+        )
+
+        XCTAssertTrue(plain.saveMethods.isEmpty)
+        XCTAssertNil(plain.currentSaveMethodID)
+        XCTAssertNil(plain.currentMethodTitle)
+    }
+
+    func testChoosingAMethodWhichCanBeUsedSwitchesAndOpensNothing() {
+        model.selectSaveMethod(id: "second")
+
+        XCTAssertEqual(model.currentSaveMethodID, "second")
+        XCTAssertEqual(model.currentMethodTitle, "Second")
+        XCTAssertTrue(settingsOpened.isEmpty)
+        XCTAssertEqual(model.status, .readyToWrite)
+    }
+
+    func testChoosingAMethodWhichCannotBeUsedKeepsTheOldOneAndOpensTheSettings() {
+        destination.blocked["second"] = recovery
+
+        model.selectSaveMethod(id: "second")
+
+        XCTAssertEqual(model.currentSaveMethodID, "first")
+        XCTAssertEqual(settingsOpened, ["row"])
+    }
+
+    func testChoosingAMethodWhichCannotBeUsedSaysWhyInTheStatusBar() {
+        destination.blocked["second"] = recovery
+
+        model.selectSaveMethod(id: "second")
+
+        XCTAssertEqual(model.status, .attention("Fix it in Settings"))
+        XCTAssertNil(model.banner, "The settings open at once, so there is nothing to click")
+    }
+
+    func testTheStatusBarMessageGoesAwayByItself() async throws {
+        let quick = NoteEditorModel(
+            settings: store.settings,
+            destinations: DestinationRegistry([destination], settings: store.settings),
+            resetDelay: .milliseconds(20),
+            pasteboard: NSPasteboard(name: NSPasteboard.Name("JotDownTests.\(UUID().uuidString)"))
+        )
+        destination.blocked["second"] = recovery
+
+        quick.selectSaveMethod(id: "second")
+        try await Task.sleep(for: .milliseconds(300))
+
+        XCTAssertEqual(quick.status, .readyToWrite)
+    }
+
+    func testAMethodWithoutAFocusStillOpensTheSettings() {
+        destination.blocked["second"] = Recovery(title: "t", message: "m", statusText: "s", focus: nil)
+
+        model.selectSaveMethod(id: "second")
+
+        XCTAssertEqual(settingsOpened.count, 1)
+        XCTAssertNil(settingsOpened[0])
+    }
+
+    func testChoosingTheMethodInUseOpensNothing() {
+        model.selectSaveMethod(id: "first")
+
+        XCTAssertTrue(settingsOpened.isEmpty)
+        XCTAssertEqual(model.currentSaveMethodID, "first")
+    }
+
+    func testTheMethodCanBeChosenAfterTheProblemIsFixed() {
+        destination.blocked["second"] = recovery
+        model.selectSaveMethod(id: "second")
+        XCTAssertEqual(model.currentSaveMethodID, "first")
+
+        destination.blocked["second"] = nil
+        model.selectSaveMethod(id: "second")
+
+        XCTAssertEqual(model.currentSaveMethodID, "second")
+        XCTAssertEqual(settingsOpened.count, 1)
+    }
+
+    func testChoosingAMethodChangesTheModelSoTheViewUpdates() {
+        var changes = 0
+        let observation = model.objectWillChange.sink { changes += 1 }
+
+        model.selectSaveMethod(id: "second")
+
+        XCTAssertGreaterThan(changes, 0)
+        observation.cancel()
+    }
+
+    func testSendingWithAMethodWhichCannotBeUsedExplainsAndSavesNothing() async {
+        store.settings.noteText = "keep me"
+        destination.blocked["first"] = recovery
+
+        await model.save()
+
+        XCTAssertTrue(destination.notes.isEmpty)
+        XCTAssertEqual(store.settings.noteText, "keep me")
+        XCTAssertEqual(model.status, .attention("Fix it in Settings"))
+        XCTAssertEqual(model.banner?.title, "Fix it")
+        XCTAssertEqual(model.banner?.detail, "Explained")
+        XCTAssertEqual(model.banner?.actionTitle, "Open Settings")
+        XCTAssertTrue(settingsOpened.isEmpty, "Sending explains; the user decides whether to open the settings")
+        XCTAssertFalse(model.isSaving)
+    }
+
+    func testTheBannerOnSendOpensTheSettingsAtTheProblem() async {
+        store.settings.noteText = "keep me"
+        destination.blocked["first"] = recovery
+        await model.save()
+
+        model.banner?.action()
+
+        XCTAssertEqual(settingsOpened, ["row"])
+    }
+
+    func testTheSendMessageStaysUntilTheUserActs() async throws {
+        store.settings.noteText = "keep me"
+        destination.blocked["first"] = recovery
+        await model.save()
+
+        try await Task.sleep(for: .milliseconds(100))
+
+        XCTAssertEqual(model.status, .attention("Fix it in Settings"))
+        XCTAssertNotNil(model.banner)
+    }
+
+    func testSendingWorksAgainAfterTheProblemIsFixed() async {
+        store.settings.noteText = "note"
+        destination.blocked["first"] = recovery
+        await model.save()
+
+        destination.blocked["first"] = nil
+        await model.save()
+
+        XCTAssertEqual(destination.notes.map(\.text), ["note"])
+        XCTAssertEqual(store.settings.noteText, "")
+        XCTAssertNil(model.banner)
+    }
+
+    func testSendingNothingDoesNotComplainAboutTheMethod() async {
+        destination.blocked["first"] = recovery
+        store.settings.noteText = "   "
+
+        await model.save()
+
+        XCTAssertNil(model.banner)
+        XCTAssertEqual(model.status, .nothingToSave)
+    }
+
+    func testSendingWithAUsableMethodSavesWithoutAnyMessage() async {
+        store.settings.noteText = "note"
+
+        await model.save()
+
+        XCTAssertEqual(destination.notes.map(\.text), ["note"])
+        XCTAssertNil(model.banner)
+        XCTAssertTrue(settingsOpened.isEmpty)
+    }
+}
+
+// MARK: - The pill follows the settings
+@MainActor
+final class NoteEditorModelFollowsSettingsTests: XCTestCase {
+    private var store: TestStore!
+    private var runner: FakeScriptRunner!
+    private var destination: AppleNotesDestination!
+    private var model: NoteEditorModel!
+    private var changes = 0
+    private var observation: AnyCancellable?
+
+    override func setUp() async throws {
+        store = TestStore()
+        runner = FakeScriptRunner()
+        destination = AppleNotesDestination(settings: store.notesSettings, runner: runner)
+        model = NoteEditorModel(
+            settings: store.settings,
+            destinations: DestinationRegistry([destination], settings: store.settings),
+            resetDelay: .seconds(60),
+            pasteboard: NSPasteboard(name: NSPasteboard.Name("JotDownTests.\(UUID().uuidString)"))
+        )
+        changes = 0
+        observation = model.objectWillChange.sink { [unowned self] in changes += 1 }
+    }
+
+    /// The model passes changes on from the main queue, after the setting has changed
+    private func settle() async {
+        try? await Task.sleep(for: .milliseconds(100))
+    }
+
+    override func tearDown() async throws {
+        observation?.cancel()
+        store.remove()
+    }
+
+    func testChoosingTheMethodInTheSettingsUpdatesThePill() async {
+        XCTAssertEqual(model.currentMethodTitle, "AppleScript")
+
+        store.notesSettings.method = .shortcut
+        await settle()
+
+        XCTAssertGreaterThan(changes, 0, "The editor's views only redraw when the model says it changed")
+        XCTAssertEqual(model.currentSaveMethodID, "shortcut")
+        XCTAssertEqual(model.currentMethodTitle, "Shortcuts")
+    }
+
+    func testChoosingTheMethodInTheSettingsBackAgainUpdatesThePillAgain() async {
+        store.notesSettings.method = .shortcut
+        changes = 0
+
+        store.notesSettings.method = .appleScript
+        await settle()
+
+        XCTAssertGreaterThan(changes, 0)
+        XCTAssertEqual(model.currentMethodTitle, "AppleScript")
+    }
+
+    func testLosingVerificationInTheSettingsUpdatesThePillToo() async {
+        store.notesSettings.isShortcutVerified = true
+        store.notesSettings.method = .shortcut
+        changes = 0
+
+        store.notesSettings.isShortcutVerified = false
+        await settle()
+
+        XCTAssertGreaterThan(changes, 0)
+        XCTAssertEqual(model.currentMethodTitle, "AppleScript", "Without verification the method goes back to AppleScript")
+    }
+
+    func testChoosingInThePillStillUpdatesIt() {
+        store.notesSettings.isShortcutVerified = true
+        changes = 0
+
+        model.selectSaveMethod(id: "shortcut")
+
+        XCTAssertGreaterThan(changes, 0)
+        XCTAssertEqual(model.currentMethodTitle, "Shortcuts")
+        XCTAssertEqual(store.notesSettings.method, .shortcut, "The settings follow the pill")
+    }
+
+    func testRememberedPermissionsReachTheModelToo() async {
+        store.notesSettings.record(.denied, for: .notes)
+        await settle()
+
+        XCTAssertGreaterThan(changes, 0)
+    }
+
+    func testAnUnrelatedSettingDoesNotRedrawTheEditorThroughTheDestination() {
+        let plain = NoteEditorModel(
+            settings: store.settings,
+            destinations: DestinationRegistry([FakeDestination()], settings: store.settings)
+        )
+        var plainChanges = 0
+        let plainObservation = plain.objectWillChange.sink { plainChanges += 1 }
+
+        store.notesSettings.method = .shortcut
+
+        XCTAssertEqual(plainChanges, 0, "A model only follows its own destinations")
+        plainObservation.cancel()
+    }
+
+    func testEveryDestinationOfTheRegistryIsFollowed() async {
+        let first = FakeMethodDestination()
+        let second = FakeDestination(id: "other", name: "Other")
+        let both = NoteEditorModel(
+            settings: store.settings,
+            destinations: DestinationRegistry([second, first], settings: store.settings)
+        )
+        var seen = 0
+        let bothObservation = both.objectWillChange.sink { seen += 1 }
+
+        first.changeSubject.send()
+        await settle()
+
+        XCTAssertEqual(seen, 1)
+        bothObservation.cancel()
+    }
+}
+
