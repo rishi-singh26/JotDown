@@ -23,5 +23,6 @@ class AppConstants {
         static let shortcutVerified = "shortcutVerified"
         static let useShortcutToSave = "useShortcutToSave"
         static let defaultDestination = "defaultDestination"
+        static let onboardingCompleted = "hasCompletedOnboarding"
     }
 }
