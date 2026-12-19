@@ -15,7 +15,9 @@ struct GeneralPane: View {
     @State private var checksForUpdates = false
     @State private var lastCheck: Date?
 
-    private let fontRange = 10.0...30.0
+    /// The sizes the slider and the stepper choose from, a point at a time
+    static let fontRange = 10.0...30.0
+    static let fontStep = 1.0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -82,7 +84,7 @@ struct GeneralPane: View {
             SettingsRow(title: "Text size") {
                 HStack(spacing: 10) {
                     Text("A").font(.system(size: 11))
-                    Slider(value: $settings.fontSize, in: fontRange, step: 1)
+                    Slider(value: $settings.fontSize, in: Self.fontRange, step: Self.fontStep)
                         .frame(width: 180)
                         .accessibilityLabel("Text size")
                     Text("A").font(.system(size: 16))
@@ -90,6 +92,8 @@ struct GeneralPane: View {
                         .font(.system(size: 13))
                         .monospacedDigit()
                         .frame(width: 22, alignment: .trailing)
+                    Stepper("Text size", value: $settings.fontSize, in: Self.fontRange, step: Self.fontStep)
+                        .labelsHidden()
                 }
             }
             SettingsRow(title: "Font") {
