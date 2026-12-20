@@ -14,6 +14,7 @@ struct EditorActions {
     var showPopup: () -> Void = {}
     var togglePin: () -> Void = {}
     var openSettings: () -> Void = {}
+    var openAbout: () -> Void = {}
     var checkForUpdates: () -> Void = {}
     var quit: () -> Void = {}
 }
@@ -188,6 +189,7 @@ struct QuickPadView: View {
                 .disabled(isNoteEmpty || model.isSaving)
             Divider()
             Button("Settings…  ⌘,", action: actions.openSettings)
+            Button("About \(AppConstants.appName)", action: actions.openAbout)
             Button("Check for Updates…", action: actions.checkForUpdates)
             Divider()
             Button("Quit \(AppConstants.appName)  ⌘Q", action: actions.quit)

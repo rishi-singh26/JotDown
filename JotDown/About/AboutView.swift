@@ -9,6 +9,12 @@ import SwiftUI
 
 struct AboutView: View {
     @Environment(\.openURL) var openURL
+
+    let info: AboutInfo
+
+    init(info: AboutInfo = .current) {
+        self.info = info
+    }
     
     @State private var linkToOpen = ""
     @State private var showLinkOpenConfirmation = false
@@ -22,12 +28,17 @@ struct AboutView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(AppConstants.appName)
                         .font(.system(size: 22, weight: .bold))
-                    Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
+                    Text(info.versionText)
                         .font(.callout)
                         .foregroundStyle(Theme.secondaryText)
                     Text("Developed by Rishi Singh")
                         .font(.callout)
                         .foregroundStyle(Theme.secondaryText)
+                    if let copyright = info.copyright {
+                        Text(copyright)
+                            .font(.caption)
+                            .foregroundStyle(Theme.secondaryText)
+                    }
                 }
                 Spacer()
             }

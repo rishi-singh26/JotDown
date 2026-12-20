@@ -14,6 +14,10 @@ enum MainMenuBuilder {
 
         // App menu
         let appMenu = addSubmenu(to: mainMenu, title: "")
+        let aboutItem = NSMenuItem(title: "About \(AppConstants.appName)", action: #selector(AppDelegate.openAboutWindow), keyEquivalent: "")
+        aboutItem.target = delegate
+        appMenu.addItem(aboutItem)
+        appMenu.addItem(NSMenuItem.separator())
         let settingsItem = NSMenuItem(title: "Preferences", action: #selector(AppDelegate.openSettingsWindow), keyEquivalent: ",")
         settingsItem.target = delegate
         appMenu.addItem(settingsItem)

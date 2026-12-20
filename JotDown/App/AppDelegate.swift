@@ -29,6 +29,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var settingsWindowController: SettingsWindowController?
     private(set) var jotDownWindowController: NoteWindowController?
     private(set) var welcomeWindowController: WelcomeWindowController?
+    private(set) var aboutWindowController: AboutWindowController?
     
     func applicationDidFinishLaunching(_ notification: Notification) {
         container.updater.start()
@@ -91,6 +92,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 showPopup: { [weak self] in self?.statusItemController?.showPopover() },
                 togglePin: { [weak self] in self?.togglePinToTop() },
                 openSettings: { [weak self] in self?.openSettingsWindow() },
+                openAbout: { [weak self] in self?.openAboutWindow() },
                 checkForUpdates: { [weak self] in self?.checkForUpdates() },
                 quit: { [weak self] in self?.quitApp() }
             ),
@@ -121,11 +123,9 @@ extension AppDelegate {
                 pin: pin,
                 onClose: { [weak self] in self?.jotDownWindowDidClose() }
             )
-            presenter.showInDock()
         }
         
-        jotDownWindowController?.showWindow(nil)
-        presenter.bringToFront(jotDownWindowController?.window)
+        if let controller = jotDownWindowController { presenter.show(controller) }
     }
     
     @objc func togglePinToTop() {
@@ -134,7 +134,6 @@ extension AppDelegate {
     
     private func jotDownWindowDidClose() {
         jotDownWindowController = nil
-        hideFromDockIfNoWindows()
     }
 }
 
@@ -152,9 +151,7 @@ extension AppDelegate {
             )
         }
         
-        presenter.showInDock()
-        settingsWindowController?.showWindow(nil)
-        presenter.bringToFront(settingsWindowController?.window)
+        if let controller = settingsWindowController { presenter.show(controller) }
     }
     
     /// Opens the settings where a problem can be fixed, with the row which needs attention marked
@@ -166,7 +163,21 @@ extension AppDelegate {
     private func settingsWindowDidClose() {
         container.settingsNavigator.reset()
         settingsWindowController = nil
-        hideFromDockIfNoWindows()
+    }
+}
+
+// MARK: - About Window
+extension AppDelegate {
+    @objc func openAboutWindow() {
+        if aboutWindowController == nil {
+            aboutWindowController = AboutWindowController(onClose: { [weak self] in self?.aboutWindowDidClose() })
+        }
+
+        if let controller = aboutWindowController { presenter.show(controller) }
+    }
+
+    private func aboutWindowDidClose() {
+        aboutWindowController = nil
     }
 }
 
@@ -175,17 +186,14 @@ extension AppDelegate {
     func openWelcomeWindow() {
         if welcomeWindowController == nil {
             welcomeWindowController = WelcomeWindowController(settings: container.appleNotesSettings, onClose: { [weak self] in self?.welcomeWindowDidClose() })
-            presenter.showInDock()
         }
-        welcomeWindowController?.showWindow(nil)
-        presenter.bringToFront(welcomeWindowController?.window)
+        if let controller = welcomeWindowController { presenter.show(controller) }
     }
     
     private func welcomeWindowDidClose() {
         // Closing it any way counts, so it is never shown twice
         OnboardingState(defaults: AppEnvironment.defaults).isCompleted = true
         welcomeWindowController = nil
-        hideFromDockIfNoWindows()
     }
 }
 
@@ -194,12 +202,6 @@ extension AppDelegate {
     var activateApp: @MainActor () -> Void {
         get { presenter.activateApp }
         set { presenter.activateApp = newValue }
-    }
-    
-    private func hideFromDockIfNoWindows() {
-        if jotDownWindowController == nil && settingsWindowController == nil && welcomeWindowController == nil {
-            presenter.hideFromDock()
-        }
     }
 }
 

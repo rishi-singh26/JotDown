@@ -22,6 +22,7 @@ final class AppDelegateTests: XCTestCase {
     private func closeWindows() {
         delegate.jotDownWindowController?.window?.close()
         delegate.settingsWindowController?.window?.close()
+        delegate.aboutWindowController?.window?.close()
     }
 
     private var menuItems: [NSMenuItem] {
@@ -241,5 +242,68 @@ final class AppDelegateTests: XCTestCase {
         XCTAssertTrue(delegate.isPinnedToTop)
         host.rootView.actions.openSettings()
         XCTAssertNotNil(delegate.settingsWindowController)
+    }
+
+    // MARK: - About window
+    func testTheAppMenuStartsWithAbout() throws {
+        let appMenu = try XCTUnwrap(NSApp.mainMenu?.items.first?.submenu)
+        let about = try XCTUnwrap(appMenu.items.first)
+
+        XCTAssertEqual(about.title, "About JotDown")
+        XCTAssertEqual(about.action, #selector(AppDelegate.openAboutWindow))
+        XCTAssertTrue(about.target === delegate)
+        XCTAssertTrue(appMenu.items[1].isSeparatorItem)
+    }
+
+    func testAboutOpensOnceAndCloses() throws {
+        delegate.openAboutWindow()
+        let window = try XCTUnwrap(delegate.aboutWindowController?.window)
+        delegate.openAboutWindow()
+
+        XCTAssertIdentical(delegate.aboutWindowController?.window, window)
+        XCTAssertTrue(window.isVisible)
+        XCTAssertEqual(window.title, "About JotDown")
+
+        window.close()
+        XCTAssertNil(delegate.aboutWindowController)
+    }
+
+    func testAboutCanBeOpenedAgainAfterItWasClosed() throws {
+        delegate.openAboutWindow()
+        delegate.aboutWindowController?.window?.close()
+
+        delegate.openAboutWindow()
+
+        XCTAssertTrue(try XCTUnwrap(delegate.aboutWindowController?.window).isVisible)
+    }
+
+    func testTheDockIconStaysWhileAboutIsOpen() {
+        delegate.openAboutWindow()
+        delegate.openSettingsWindow()
+        XCTAssertEqual(NSApp.activationPolicy(), .regular)
+
+        delegate.settingsWindowController?.window?.close()
+        XCTAssertEqual(NSApp.activationPolicy(), .regular, "About is still open")
+
+        delegate.aboutWindowController?.window?.close()
+        XCTAssertEqual(NSApp.activationPolicy(), .accessory)
+    }
+
+    func testPopoverCanOpenAbout() throws {
+        let host = try XCTUnwrap(delegate.popover.contentViewController as? NSHostingController<QuickPadView>)
+
+        host.rootView.actions.openAbout()
+
+        XCTAssertNotNil(delegate.aboutWindowController)
+    }
+
+    func testWindowCanOpenAbout() throws {
+        delegate.openJotDownWindow()
+        let content = try XCTUnwrap(delegate.jotDownWindowController?.window?.contentView)
+        let host = try XCTUnwrap(content.subviews.compactMap { $0 as? NSHostingView<QuickPadView> }.first)
+
+        host.rootView.actions.openAbout()
+
+        XCTAssertNotNil(delegate.aboutWindowController)
     }
 }
