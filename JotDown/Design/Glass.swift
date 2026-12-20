@@ -9,8 +9,6 @@ import SwiftUI
 private struct GlassBackground<S: InsettableShape>: ViewModifier {
     let shape: S
     var interactive = false
-    /// Colours the glass. Without glass the caller keeps its own solid fill
-    var tint: Color?
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     private var forcesFallback: Bool {
@@ -23,11 +21,11 @@ private struct GlassBackground<S: InsettableShape>: ViewModifier {
 
     func body(content: Content) -> some View {
         if reduceTransparency {
-            content.background(shape.fill(tint ?? Theme.controlFill)).overlay(shape.strokeBorder(Theme.separator))
+            content.background(shape.fill(Theme.controlFill)).overlay(shape.strokeBorder(Theme.separator))
         } else {
             #if compiler(>=6.2)
             if #available(macOS 26, *), !forcesFallback {
-                content.glassEffect(Self.style(interactive: interactive, tint: tint), in: shape)
+                content.glassEffect(Self.style(interactive: interactive), in: shape)
             } else {
                 fallback(content)
             }
@@ -39,10 +37,8 @@ private struct GlassBackground<S: InsettableShape>: ViewModifier {
 
     #if compiler(>=6.2)
     @available(macOS 26, *)
-    private static func style(interactive: Bool, tint: Color?) -> Glass {
-        var glass = Glass.regular
-        if let tint { glass = glass.tint(tint) }
-        return interactive ? glass.interactive() : glass
+    private static func style(interactive: Bool) -> Glass {
+        interactive ? Glass.regular.interactive() : Glass.regular
     }
     #endif
 
@@ -59,18 +55,38 @@ extension View {
         modifier(GlassBackground(shape: Capsule(), interactive: interactive))
     }
 
-    /// A tinted glass capsule on macOS 26; `fallback` is drawn behind the view on older systems
-    @ViewBuilder
-    func tintedGlassCapsule<F: View>(_ tint: Color, fallback: () -> F) -> some View {
-        if GlassSupport.isAvailable {
-            modifier(GlassBackground(shape: Capsule(), interactive: true, tint: tint))
-        } else {
-            background(fallback())
-        }
-    }
-
     func glassCard(cornerRadius: CGFloat) -> some View {
         modifier(GlassBackground(shape: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)))
+    }
+}
+
+extension View {
+    /// The system's prominent glass button on macOS 26, a prominent bordered button before it
+    @ViewBuilder
+    func prominentGlassButtonStyle() -> some View {
+        #if compiler(>=6.2)
+        if #available(macOS 26, *) {
+            buttonStyle(.glassProminent)
+        } else {
+            buttonStyle(.borderedProminent)
+        }
+        #else
+        buttonStyle(.borderedProminent)
+        #endif
+    }
+
+    /// The system's glass button on macOS 26, a bordered button before it
+    @ViewBuilder
+    func glassButtonStyle() -> some View {
+        #if compiler(>=6.2)
+        if #available(macOS 26, *) {
+            buttonStyle(.glass)
+        } else {
+            buttonStyle(.bordered)
+        }
+        #else
+        buttonStyle(.bordered)
+        #endif
     }
 }
 

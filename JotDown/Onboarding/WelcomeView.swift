@@ -83,16 +83,7 @@ struct WelcomeView: View {
                 ))
                 .toggleStyle(.checkbox)
                 Spacer()
-                Button(action: getStarted) {
-                    Text("Get Started")
-                        .font(.system(size: 13.5, weight: .semibold))
-                        .foregroundStyle(Theme.onYellow)
-                        .padding(.horizontal, 16)
-                        .frame(height: 34)
-                        .background(Theme.yellow, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut(.defaultAction)
+                GetStartedButton(action: getStarted)
             }
         }
         .padding(.horizontal, 28)
@@ -151,5 +142,27 @@ struct WelcomeView: View {
                 Rectangle().fill(Theme.separator).frame(height: 1)
             }
         }
+    }
+}
+
+/// The yellow button which ends the welcome
+struct GetStartedButton: View {
+    let action: () -> Void
+
+    static let height: CGFloat = 34
+
+    var body: some View {
+        Button(action: action) {
+            Text("Get Started")
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(Theme.onYellow)
+                .padding(.horizontal, 6)
+                .frame(maxHeight: .infinity)
+        }
+        .tint(Theme.yellow)
+        .buttonBorderShape(.capsule)
+        .prominentGlassButtonStyle()
+        .frame(height: Self.height)
+        .keyboardShortcut(.defaultAction)
     }
 }

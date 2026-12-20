@@ -16,6 +16,9 @@ struct SendButton: View {
     let isEnabled: Bool
     let action: () -> Void
 
+    /// As tall as the destination pill beside it
+    static let height: CGFloat = 32
+
     var body: some View {
         Button(action: action) {
             HStack(spacing: 7) {
@@ -39,17 +42,14 @@ struct SendButton: View {
             }
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(Theme.onYellow)
-            .padding(.leading, 12)
-            .padding(.trailing, 12)
-            .frame(height: 32)
-            .tintedGlassCapsule(Theme.yellow) {
-                Capsule().fill(Theme.yellow)
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 0.5))
-                    .shadow(color: Color(hex: 0xD6A000).opacity(isEnabled ? 0.35 : 0), radius: 5, y: 2)
-            }
-            .opacity(isEnabled || phase != .idle ? 1 : 0.45)
+            .padding(.horizontal, 4)
+            .frame(maxHeight: .infinity)
         }
-        .buttonStyle(.plain)
+        .tint(Theme.yellow)
+        .buttonBorderShape(.capsule)
+        .prominentGlassButtonStyle()
+        .frame(height: Self.height)
+        .opacity(isEnabled || phase != .idle ? 1 : 0.45)
         .keyboardShortcut("s", modifiers: .command)
         .accessibilityLabel(phase == .idle ? "Send" : phase == .sending ? "Sending" : "Sent")
     }
