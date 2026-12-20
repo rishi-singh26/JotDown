@@ -45,3 +45,11 @@ final class FloatingTopBarTests: XCTestCase {
         XCTAssertEqual(FloatingTopBar<EmptyView, EmptyView>.contentInset(frostHeight: 5, textInset: 10), 0)
     }
 }
+
+extension FloatingTopBarTests {
+    /// Covering the material completely would remove the blur; covering too little leaves its grey visible
+    func testTheTintCoversMostOfTheMaterialButNotAllOfIt() {
+        XCTAssertGreaterThan(FloatingTopBar<EmptyView, EmptyView>.tintOpacity, 0.5)
+        XCTAssertLessThan(FloatingTopBar<EmptyView, EmptyView>.tintOpacity, 1)
+    }
+}

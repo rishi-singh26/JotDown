@@ -69,7 +69,7 @@ struct QuickPadView: View {
     }
 
     var body: some View {
-        FloatingTopBar {
+        FloatingTopBar(tint: background) {
             topBar
         } content: { frostHeight in
             VStack(spacing: 0) {

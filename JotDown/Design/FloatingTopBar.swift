@@ -11,12 +11,19 @@ struct FloatingTopBar<Bar: View, Content: View>: View {
     /// How far the frost reaches below the bar, so its fade has room to be gradual
     static var fade: CGFloat { 28 }
 
+    /// How much of the tint covers the material. The material alone has a grey of its own, which would
+    /// show as a band against a solid background; most of it is covered, a little blur is left
+    static var tintOpacity: Double { 0.8 }
+
     private let bar: Bar
+    private let tint: Color
     private let content: (CGFloat) -> Content
     @State private var barHeight: CGFloat = 52
 
     /// `content` receives the height of the whole frost (bar and fade), to keep its first row clear of it
-    init(@ViewBuilder bar: () -> Bar, @ViewBuilder content: @escaping (_ frostHeight: CGFloat) -> Content) {
+    /// `tint` is the colour behind the content when it is solid, so the frost matches it; clear keeps the plain material
+    init(tint: Color = .clear, @ViewBuilder bar: () -> Bar, @ViewBuilder content: @escaping (_ frostHeight: CGFloat) -> Content) {
+        self.tint = tint
         self.bar = bar()
         self.content = content
     }
@@ -26,6 +33,7 @@ struct FloatingTopBar<Bar: View, Content: View>: View {
             content(barHeight + Self.fade)
             Rectangle()
                 .fill(.regularMaterial)
+                .overlay(tint.opacity(Self.tintOpacity))
                 .frame(height: barHeight + Self.fade)
                 .mask(LinearGradient(stops: Self.frostStops(), startPoint: .top, endPoint: .bottom))
                 .allowsHitTesting(false)
