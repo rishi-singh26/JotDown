@@ -20,9 +20,13 @@ final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
         super.init(window: window)
-        window.contentViewController = NSHostingController(rootView: WelcomeView(settings: settings, getStarted: { [weak self] in
+        let content = NSHostingController(rootView: WelcomeView(settings: settings, getStarted: { [weak self] in
             self?.window?.close()
         }))
+        window.contentViewController = content
+        // The content decides the size. Centering before it is known puts the window in the wrong place,
+        // and it then jumps when it is shown
+        window.setContentSize(content.view.fittingSize)
         window.center()
         window.delegate = self
     }
