@@ -17,6 +17,9 @@ enum MainMenuBuilder {
         let aboutItem = NSMenuItem(title: "About \(AppConstants.appName)", action: #selector(AppDelegate.openAboutWindow), keyEquivalent: "")
         aboutItem.target = delegate
         appMenu.addItem(aboutItem)
+        let updatesItem = NSMenuItem(title: "Check for Updates…", action: #selector(AppDelegate.checkForUpdates), keyEquivalent: "")
+        updatesItem.target = delegate
+        appMenu.addItem(updatesItem)
         appMenu.addItem(NSMenuItem.separator())
         let settingsItem = NSMenuItem(title: "Preferences", action: #selector(AppDelegate.openSettingsWindow), keyEquivalent: ",")
         settingsItem.target = delegate

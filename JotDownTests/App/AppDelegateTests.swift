@@ -252,7 +252,16 @@ final class AppDelegateTests: XCTestCase {
         XCTAssertEqual(about.title, "About JotDown")
         XCTAssertEqual(about.action, #selector(AppDelegate.openAboutWindow))
         XCTAssertTrue(about.target === delegate)
-        XCTAssertTrue(appMenu.items[1].isSeparatorItem)
+    }
+
+    func testCheckForUpdatesSitsRightBelowAbout() throws {
+        let appMenu = try XCTUnwrap(NSApp.mainMenu?.items.first?.submenu)
+        let updates = appMenu.items[1]
+
+        XCTAssertEqual(updates.title, "Check for Updates…")
+        XCTAssertEqual(updates.action, #selector(AppDelegate.checkForUpdates))
+        XCTAssertTrue(updates.target === delegate)
+        XCTAssertTrue(appMenu.items[2].isSeparatorItem)
     }
 
     func testAboutOpensOnceAndCloses() throws {
