@@ -40,11 +40,13 @@ final class SettingsNavigatorTests: XCTestCase {
         XCTAssertNil(navigator.focus)
     }
 
-    func testChoosingAPageInTheSidebarDropsTheMark() {
+    func testChoosingAPageInTheSidebarDropsTheMark() async {
         let navigator = SettingsNavigator()
         navigator.show(.destination, focus: "notes")
 
         navigator.pane = .general
+        XCTAssertNil(navigator.focus, "Not marked on another page")
+        await Task.yield()
         navigator.pane = .destination
 
         XCTAssertNil(navigator.focus, "The mark belongs to the visit the user was sent on")
@@ -80,6 +82,20 @@ final class SettingsNavigatorTests: XCTestCase {
         XCTAssertEqual(AppleNotesDestination.permissionRecovery(for: .notes).focus, AutomationTarget.notes.rawValue)
         XCTAssertEqual(AppleNotesDestination.permissionRecovery(for: .shortcutsEvents).focus, AutomationTarget.shortcutsEvents.rawValue)
         XCTAssertEqual(AppleNotesDestination.installRecovery.focus, AppleNotesDestination.shortcutFocus)
+    }
+
+    /// The sidebar changes the pane while a view updates; SwiftUI warns about anything else published then
+    func testChoosingAPagePublishesOnceAndOnlyOnce() async {
+        let navigator = SettingsNavigator()
+        navigator.show(.destination, focus: "notes")
+        var changes = 0
+        let observation = navigator.objectWillChange.sink { changes += 1 }
+
+        navigator.pane = .general
+        XCTAssertEqual(changes, 1, "The pane alone is published while the change is made")
+
+        await Task.yield()
+        observation.cancel()
     }
 
     func testTheMarkGoesAwayWhenTheUserMovesToAnotherPage() {
