@@ -14,6 +14,13 @@ enum MainMenuBuilder {
 
         // App menu
         let appMenu = addSubmenu(to: mainMenu, title: "")
+        let aboutItem = NSMenuItem(title: "About \(AppConstants.appName)", action: #selector(AppDelegate.openAboutWindow), keyEquivalent: "")
+        aboutItem.target = delegate
+        appMenu.addItem(aboutItem)
+        let updatesItem = NSMenuItem(title: "Check for Updates…", action: #selector(AppDelegate.checkForUpdates), keyEquivalent: "")
+        updatesItem.target = delegate
+        appMenu.addItem(updatesItem)
+        appMenu.addItem(NSMenuItem.separator())
         let settingsItem = NSMenuItem(title: "Preferences", action: #selector(AppDelegate.openSettingsWindow), keyEquivalent: ",")
         settingsItem.target = delegate
         appMenu.addItem(settingsItem)
@@ -32,6 +39,15 @@ enum MainMenuBuilder {
         editMenu.addItem(NSMenuItem(title: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v"))
         editMenu.addItem(NSMenuItem.separator())
         editMenu.addItem(NSMenuItem(title: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"))
+        editMenu.addItem(NSMenuItem.separator())
+        let copyNoteItem = NSMenuItem(title: "Copy Note", action: #selector(AppDelegate.copyNote), keyEquivalent: "c")
+        copyNoteItem.keyEquivalentModifierMask = [.command, .shift]
+        copyNoteItem.target = delegate
+        editMenu.addItem(copyNoteItem)
+        let clearDraftItem = NSMenuItem(title: "Clear Draft…", action: #selector(AppDelegate.clearDraft), keyEquivalent: "\u{8}")
+        clearDraftItem.keyEquivalentModifierMask = [.command, .shift]
+        clearDraftItem.target = delegate
+        editMenu.addItem(clearDraftItem)
 
         // Window menu
         let windowMenu = addSubmenu(to: mainMenu, title: "Window")

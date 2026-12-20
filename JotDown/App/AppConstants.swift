@@ -20,8 +20,15 @@ class AppConstants {
         static let fontSize = "fontSize"
         static let windowTranslucent = "windowTranslucent"
         static let popupTranslucent = "popupTranslucent"
+        static let showsDestinationInPopup = "showsDestinationInPopup"
+        static let showsDestinationInWindow = "showsDestinationInWindow"
+        static let popupWidth = "popupWidth"
+        static let popupHeight = "popupHeight"
         static let shortcutVerified = "shortcutVerified"
         static let useShortcutToSave = "useShortcutToSave"
+        static let notesPermission = "notesPermission"
+        static let shortcutsPermission = "shortcutsPermission"
         static let defaultDestination = "defaultDestination"
+        static let onboardingCompleted = "hasCompletedOnboarding"
     }
 }

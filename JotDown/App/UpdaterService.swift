@@ -23,6 +23,10 @@ final class UpdaterService {
         set { controller?.updater.automaticallyChecksForUpdates = newValue }
     }
 
+    var lastCheckDate: Date? {
+        controller?.updater.lastUpdateCheckDate
+    }
+
     func checkForUpdates() {
         controller?.checkForUpdates(nil)
     }

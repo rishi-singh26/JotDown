@@ -21,11 +21,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
     
     private let container = AppContainer()
+    var settingsNavigator: SettingsNavigator { container.settingsNavigator }
+    var editor: NoteEditorModel { container.editor }
+    var settings: SettingsStore { container.settings }
     private let presenter = WindowPresenter()
     
     private var statusItemController: StatusItemController?
     private(set) var settingsWindowController: SettingsWindowController?
     private(set) var jotDownWindowController: NoteWindowController?
+    private(set) var welcomeWindowController: WelcomeWindowController?
+    private(set) var aboutWindowController: AboutWindowController?
     
     func applicationDidFinishLaunching(_ notification: Notification) {
         container.updater.start()
@@ -35,14 +40,21 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         // The status item and popover must exist before a hotkey can use them
         statusItemController = StatusItemController(
-            content: NSHostingController(rootView: makeEditorView(isWindow: false))
+            content: NSHostingController(rootView: makeEditorView(isWindow: false, pin: PinState())),
+            size: { [weak self] in self?.container.settings.popupSize.size ?? PopupSize.standard.size }
         )
         
+        container.editor.openDestinationSettings = { [weak self] focus in self?.showDestinationSettings(focus: focus) }
+
         MainMenuBuilder.install(for: self)
         HotKeys.register(
             togglePopover: { [weak self] in self?.togglePopover() },
             openWindow: { [weak self] in self?.openJotDownWindow() }
         )
+        
+        if OnboardingState(defaults: AppEnvironment.defaults).shouldShow() {
+            openWelcomeWindow()
+        }
     }
     
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
@@ -57,13 +69,35 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.terminate(nil)
     }
     
-    private func makeEditorView(isWindow: Bool) -> QuickPadView {
+    @objc func copyNote() {
+        container.editor.copyNote()
+    }
+
+    @objc func clearDraft() {
+        container.editor.requestClearDraft()
+    }
+
+    @objc func checkForUpdates() {
+        container.updater.checkForUpdates()
+    }
+
+    private func makeEditorView(isWindow: Bool, pin: PinState) -> QuickPadView {
         QuickPadView(
             settings: container.settings,
             model: container.editor,
-            onQuit: { [weak self] in self?.quitApp() },
-            openSettings: { [weak self] in self?.openSettingsWindow() },
-            togglePin: { [weak self] in self?.togglePinToTop() },
+            pin: pin,
+            actions: EditorActions(
+                openWindow: { [weak self] in
+                    self?.openJotDownWindow()
+                    self?.statusItemController?.closePopover()
+                },
+                showPopup: { [weak self] in self?.statusItemController?.showPopover() },
+                togglePin: { [weak self] in self?.togglePinToTop() },
+                openSettings: { [weak self] in self?.openSettingsWindow() },
+                openAbout: { [weak self] in self?.openAboutWindow() },
+                checkForUpdates: { [weak self] in self?.checkForUpdates() },
+                quit: { [weak self] in self?.quitApp() }
+            ),
             isWindow: isWindow
         )
     }
@@ -85,15 +119,15 @@ extension AppDelegate {
     
     @objc func openJotDownWindow() {
         if jotDownWindowController == nil {
+            let pin = PinState()
             jotDownWindowController = NoteWindowController(
-                content: NSHostingController(rootView: makeEditorView(isWindow: true)),
+                content: NSHostingController(rootView: makeEditorView(isWindow: true, pin: pin)),
+                pin: pin,
                 onClose: { [weak self] in self?.jotDownWindowDidClose() }
             )
-            presenter.showInDock()
         }
         
-        jotDownWindowController?.showWindow(nil)
-        presenter.bringToFront(jotDownWindowController?.window)
+        if let controller = jotDownWindowController { presenter.show(controller) }
     }
     
     @objc func togglePinToTop() {
@@ -102,7 +136,6 @@ extension AppDelegate {
     
     private func jotDownWindowDidClose() {
         jotDownWindowController = nil
-        hideFromDockIfNoWindows()
     }
 }
 
@@ -114,18 +147,55 @@ extension AppDelegate {
                 settings: container.settings,
                 destinations: container.destinations,
                 updater: container.updater,
+                navigator: container.settingsNavigator,
+                showWelcome: { [weak self] in self?.openWelcomeWindow() },
                 onClose: { [weak self] in self?.settingsWindowDidClose() }
             )
         }
         
-        presenter.showInDock()
-        settingsWindowController?.showWindow(nil)
-        presenter.bringToFront(settingsWindowController?.window)
+        if let controller = settingsWindowController { presenter.show(controller) }
     }
     
+    /// Opens the settings page where a problem can be fixed, with the row which needs attention marked
+    func showDestinationSettings(focus: String?) {
+        container.settingsNavigator.show(SettingsPane.page(forRow: focus), focus: focus)
+        openSettingsWindow()
+    }
+
     private func settingsWindowDidClose() {
+        container.settingsNavigator.reset()
         settingsWindowController = nil
-        hideFromDockIfNoWindows()
+    }
+}
+
+// MARK: - About Window
+extension AppDelegate {
+    @objc func openAboutWindow() {
+        if aboutWindowController == nil {
+            aboutWindowController = AboutWindowController(onClose: { [weak self] in self?.aboutWindowDidClose() })
+        }
+
+        if let controller = aboutWindowController { presenter.show(controller) }
+    }
+
+    private func aboutWindowDidClose() {
+        aboutWindowController = nil
+    }
+}
+
+// MARK: - Welcome Window
+extension AppDelegate {
+    func openWelcomeWindow() {
+        if welcomeWindowController == nil {
+            welcomeWindowController = WelcomeWindowController(settings: container.appleNotesSettings, onClose: { [weak self] in self?.welcomeWindowDidClose() })
+        }
+        if let controller = welcomeWindowController { presenter.show(controller) }
+    }
+    
+    private func welcomeWindowDidClose() {
+        // Closing it any way counts, so it is never shown twice
+        OnboardingState(defaults: AppEnvironment.defaults).isCompleted = true
+        welcomeWindowController = nil
     }
 }
 
@@ -134,12 +204,6 @@ extension AppDelegate {
     var activateApp: @MainActor () -> Void {
         get { presenter.activateApp }
         set { presenter.activateApp = newValue }
-    }
-    
-    private func hideFromDockIfNoWindows() {
-        if jotDownWindowController == nil && settingsWindowController == nil {
-            presenter.hideFromDock()
-        }
     }
 }
 

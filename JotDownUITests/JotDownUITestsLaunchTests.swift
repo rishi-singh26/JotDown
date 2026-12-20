@@ -20,6 +20,8 @@ final class JotDownUITestsLaunchTests: XCTestCase {
     @MainActor
     func testLaunch() throws {
         let app = XCUIApplication()
+        // Keeps the welcome window of a first launch out of the way
+        app.launchArguments = ["-uitesting"]
         app.launch()
 
         // Insert steps here to perform after app launch but before taking a screenshot,

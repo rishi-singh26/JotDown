@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Combine
 
 /// Saves notes to Apple Notes, with AppleScript or with the JotDown shortcut
 @MainActor
@@ -15,7 +16,12 @@ final class AppleNotesDestination: NoteDestination {
 
     let id = "appleNotes"
     let name = "Notes"
-    let failureHint = "Try manual setup"
+    let displayName = "Apple Notes"
+    let location = AppConstants.appName
+    let symbolName = "note.text"
+    let summary = "Notes are added to the \(AppConstants.appName) folder"
+    static let notesBundleID = AutomationTarget.notes.bundleID
+    let openAppBundleID: String? = AppleNotesDestination.notesBundleID
 
     let settings: AppleNotesSettings
     private let runner: any ScriptRunning
@@ -55,47 +61,94 @@ final class AppleNotesDestination: NoteDestination {
     end run
     """
 
-    static let permissionRecovery = Recovery(
-        status: "Permission denied - Open System Settings",
-        title: "Notes Permission Required",
-        instructions: """
-        To save notes, please grant permission:
-        
-        1. Open System Settings
-        2. Go to Privacy & Security
-        3. Click on "Automation"
-        4. Find "\(AppConstants.appName)" in the list
-        5. Allow "Notes" and "Shortcuts Events" Access
-        
-        Then try saving again.
-        """,
-        actionTitle: "Open System Settings",
-        actionURL: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")
+    // MARK: - Save methods
+    var saveMethods: [SaveMethod] {
+        AppleNotesMethod.allCases.map { SaveMethod(id: $0.rawValue, title: $0.title) }
+    }
+
+    var currentSaveMethodID: String? { settings.method.rawValue }
+
+    /// The method, the verification and the remembered permissions all come from the settings
+    var changes: AnyPublisher<Void, Never> { settings.objectWillChange.eraseToAnyPublisher() }
+
+    func selectSaveMethod(id: String) {
+        guard let method = AppleNotesMethod(rawValue: id) else { return }
+        settings.method = method
+    }
+
+    /// Reads what was remembered, so the picker can answer at once and without running anything
+    func readiness(ofMethod id: String) -> Recovery? {
+        switch AppleNotesMethod(rawValue: id) {
+        case .appleScript:
+            return settings.permission(for: .notes) == .denied ? Self.permissionRecovery(for: .notes) : nil
+        case .shortcut:
+            if !settings.isShortcutVerified { return Self.installRecovery }
+            return settings.permission(for: .shortcutsEvents) == .denied ? Self.permissionRecovery(for: .shortcutsEvents) : nil
+        case nil:
+            return nil
+        }
+    }
+
+    // MARK: - Recovery
+    static let automationSettingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")
+
+    /// The row of the settings which fixes the problem is named by `AutomationTarget.rawValue`
+    static func permissionRecovery(for target: AutomationTarget) -> Recovery {
+        let reason = switch target {
+        case .notes: "to save with AppleScript"
+        case .shortcutsEvents: "to send with the shortcut"
+        }
+        let name = target == .notes ? "Notes" : "Shortcuts"
+        return Recovery(
+            title: "Allow \(AppConstants.appName) to control \(name)",
+            message: "\(AppConstants.appName) needs this \(reason). Allow it under Settings › Permissions.",
+            statusText: "Allow \(name) in Settings",
+            focus: target.rawValue
+        )
+    }
+
+    /// The row of the settings with the shortcut's buttons
+    static let shortcutFocus = "shortcut"
+
+    static let installRecovery = Recovery(
+        title: "The “\(shortcutName)” shortcut isn’t set up",
+        message: "Add the shortcut and verify it under Settings › Saving. Until then \(AppConstants.appName) can’t send with Shortcuts.",
+        statusText: "Set up the shortcut in Settings",
+        focus: shortcutFocus
     )
 
     // MARK: - Save Note Flow
-    /// Saves with the shortcut if asked to, falling back to AppleScript when the shortcut fails
+    /// Saves with the chosen method. A shortcut which fails for another reason than permission or
+    /// a missing shortcut falls back to AppleScript
     func save(_ note: Note) async throws -> SaveReceipt {
-        do {
-            guard settings.useShortcutToSave else {
-                try await saveWithAppleScript(note)
-                return SaveReceipt()
-            }
+        switch settings.method {
+        case .appleScript:
+            try await saveWithAppleScriptRecordingPermission(note)
+            return SaveReceipt()
+        case .shortcut:
+            return try await saveWithShortcut(note)
+        }
+    }
 
-            do {
-                try await runShortcut(with: note.text)
-                return SaveReceipt()
-            } catch ScriptError.timedOut {
-                // The shortcut may still finish, so falling back could create the note twice
-                throw ScriptError.timedOut
-            } catch {
-                print("Shortcut failed: \(error)")
-                try await saveWithAppleScript(note)
-                settings.isShortcutVerified = false
-                return SaveReceipt(warning: "Saved (shortcut failed)")
-            }
-        } catch let error as ScriptError {
-            throw Self.destinationError(for: error)
+    private func saveWithShortcut(_ note: Note) async throws -> SaveReceipt {
+        do {
+            try await runShortcut(with: note.text)
+            settings.record(.allowed, for: .shortcutsEvents)
+            return SaveReceipt()
+        } catch ScriptError.timedOut {
+            // The shortcut may still finish, so falling back could create the note twice
+            throw DestinationError.timedOut
+        } catch ScriptError.permissionDenied {
+            settings.record(.denied, for: .shortcutsEvents)
+            throw DestinationError.actionRequired(Self.permissionRecovery(for: .shortcutsEvents))
+        } catch ScriptError.shortcutNotFound {
+            settings.isShortcutVerified = false
+            throw DestinationError.actionRequired(Self.installRecovery)
+        } catch {
+            print("Shortcut failed: \(error)")
+            try await saveWithAppleScriptRecordingPermission(note)
+            settings.isShortcutVerified = false
+            return SaveReceipt(warning: "Saved directly. The Shortcut didn't respond")
         }
     }
 
@@ -111,11 +164,19 @@ final class AppleNotesDestination: NoteDestination {
         try await runner.run(Self.notesScript, arguments: [AppConstants.appName], input: body)
     }
 
-    private static func destinationError(for error: ScriptError) -> DestinationError {
-        switch error {
-        case .permissionDenied: .actionRequired(permissionRecovery)
-        case .timedOut: .timedOut
-        case .failed(let message): .failed(message)
+    private func saveWithAppleScriptRecordingPermission(_ note: Note) async throws {
+        do {
+            try await saveWithAppleScript(note)
+            settings.record(.allowed, for: .notes)
+        } catch ScriptError.permissionDenied {
+            settings.record(.denied, for: .notes)
+            throw DestinationError.actionRequired(Self.permissionRecovery(for: .notes))
+        } catch ScriptError.timedOut {
+            throw DestinationError.timedOut
+        } catch ScriptError.failed(let message) {
+            throw DestinationError.failed(message)
+        } catch {
+            throw DestinationError.failed("\(error)")
         }
     }
 }

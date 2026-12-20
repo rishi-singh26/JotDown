@@ -10,34 +10,36 @@ enum StatusMessage: Equatable {
     case readyToWrite
     case typing
     case nothingToSave
-    case saving
+    case saving(destination: String)
+    /// `destination` is where the note went, such as "Notes › JotDown"
     case saved(destination: String)
     case savedWithWarning(String)
-    case saveFailed(hint: String)
-    case actionRequired(String)
-    case timedOut(destination: String)
+    case saveFailed
+    /// Something to fix in the settings, said in a few words
+    case attention(String)
+    case timedOut
 
     var text: String {
         switch self {
-        case .readyToWrite: "Ready to write..."
-        case .typing: "Typing..."
+        case .readyToWrite: "Ready to write"
+        case .typing: "Typing · Draft kept until sent"
         case .nothingToSave: "Nothing to save"
-        case .saving: "Saving..."
-        case .saved(let destination): "Saved to \(destination)!"
+        case .saving(let destination): "Sending to \(destination)…"
+        case .saved(let destination): "Saved to \(destination)"
         case .savedWithWarning(let warning): warning
-        case .saveFailed(let hint): "Save failed - \(hint)"
-        case .actionRequired(let status): status
-        case .timedOut(let destination): "Timed out - check \(destination) before retrying"
+        case .saveFailed: "Save failed"
+        case .attention(let text): text
+        case .timedOut: "Timed out"
         }
     }
 
     var color: Color {
         switch self {
-        case .readyToWrite: .secondary
-        case .typing, .saving: .blue
-        case .saved: .green
-        case .nothingToSave, .savedWithWarning: .orange
-        case .saveFailed, .actionRequired, .timedOut: .red
+        case .readyToWrite: Theme.secondaryText
+        case .typing, .saving: Theme.statusBlue
+        case .saved: Theme.statusGreen
+        case .nothingToSave, .savedWithWarning, .attention: Theme.statusOrange
+        case .saveFailed, .timedOut: Theme.statusRed
         }
     }
 }

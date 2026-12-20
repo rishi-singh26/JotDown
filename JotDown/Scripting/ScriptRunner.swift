@@ -9,12 +9,17 @@ enum ScriptError: Error, Equatable {
     case permissionDenied
     /// The script was stopped because it did not finish in time
     case timedOut
+    /// Shortcuts Events has no shortcut of that name
+    case shortcutNotFound
     case failed(String)
 
     init(standardError: String) {
         // -1743: the user has not allowed JotDown to send Apple events
         if standardError.contains("(-1743)") {
             self = .permissionDenied
+        } else if standardError.contains("(-1728)") && standardError.localizedCaseInsensitiveContains("shortcut") {
+            // -1728: "Can't get shortcut …"
+            self = .shortcutNotFound
         } else {
             self = .failed(standardError.trimmingCharacters(in: .whitespacesAndNewlines))
         }

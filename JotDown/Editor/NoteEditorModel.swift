@@ -4,39 +4,94 @@
 //
 
 import SwiftUI
+import AppKit
+import Combine
 
 /// State and logic of the note editor, shared by the popover and the window
 @MainActor
 final class NoteEditorModel: ObservableObject {
     @Published private(set) var status: StatusMessage = .readyToWrite
     @Published private(set) var isSaving = false
-
-    /// Called when the user has to fix something before notes can be saved
-    var presentRecovery: @MainActor (Recovery) -> Void
+    /// Set while something needs the user's attention before the draft can be sent
+    @Published private(set) var banner: EditorBanner?
 
     private let settings: SettingsStore
     private let destinations: DestinationRegistry
     private let resetDelay: Duration
+    private let pasteboard: NSPasteboard
+    private let open: @MainActor (URL) -> Void
+    /// Opens the settings where `Recovery.focus` can be fixed. Set by the app, which owns the windows
+    var openDestinationSettings: @MainActor (_ focus: String?) -> Void = { _ in }
     private var resetTask: Task<Void, Never>?
+    private var destinationChanges: [AnyCancellable] = []
     private var textAfterSave: String?
 
     init(
         settings: SettingsStore,
         destinations: DestinationRegistry,
         resetDelay: Duration = .seconds(2),
-        presentRecovery: @escaping @MainActor (Recovery) -> Void = RecoveryAlert.show
+        pasteboard: NSPasteboard = .general,
+        open: @escaping @MainActor (URL) -> Void = { NSWorkspace.shared.open($0) }
     ) {
         self.settings = settings
         self.destinations = destinations
         self.resetDelay = resetDelay
-        self.presentRecovery = presentRecovery
+        self.pasteboard = pasteboard
+        self.open = open
+
+        // What the settings change about a destination, such as how it sends, shows in the pill too
+        destinationChanges = destinations.destinations.map { destination in
+            // Settings announce a change before it happens, so the view is told once it has
+            destination.changes
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] in self?.objectWillChange.send() }
+        }
     }
 
     var destinationName: String { destinations.current.name }
+    var destinationLocation: String { destinations.current.displayLocation }
+    var destinationSymbol: String { destinations.current.symbolName }
+    var destinationID: String { destinations.current.id }
+    var destinationOptions: [any NoteDestination] { destinations.destinations }
+
+    func selectDestination(id: String) {
+        settings.defaultDestinationID = id
+    }
+
+    // MARK: - Save methods
+    var saveMethods: [SaveMethod] { destinations.current.saveMethods }
+    var currentSaveMethodID: String? { destinations.current.currentSaveMethodID }
+    var currentMethodTitle: String? { saveMethods.first { $0.id == currentSaveMethodID }?.title }
+
+    /// Switches to a method which can be used as far as is known. Otherwise the choice stays as it was and
+    /// the settings open where the problem can be fixed. Nothing is run to find out
+    func selectSaveMethod(id: String) {
+        let destination = destinations.current
+        if let recovery = destination.readiness(ofMethod: id) {
+            show(.attention(recovery.statusText))
+            openDestinationSettings(recovery.focus)
+            return
+        }
+        destination.selectSaveMethod(id: id)
+        objectWillChange.send()
+    }
+
+    /// Says what is missing in the status bar and above it, with a button to the settings which fix it
+    private func askToFix(_ recovery: Recovery) {
+        show(.attention(recovery.statusText), autoReset: false)
+        banner = EditorBanner(
+            kind: .warning,
+            title: recovery.title,
+            detail: recovery.message,
+            actionTitle: "Open Settings",
+            action: { [weak self] in self?.openDestinationSettings(recovery.focus) }
+        )
+    }
 
     // MARK: - Saving
     func save() async {
         guard !isSaving else { return }
+        banner = nil
 
         let snapshot = settings.noteText
         let content = snapshot.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -46,18 +101,21 @@ final class NoteEditorModel: ObservableObject {
             return
         }
 
+        // Nothing is checked beforehand: a remembered "denied" may be out of date, as the user can allow the
+        // app in System Settings at any time. The destination reports what is really missing
+        let destination = destinations.current
+
         isSaving = true
         resetTask?.cancel()
         resetTask = nil
-        status = .saving
+        status = .saving(destination: destination.name)
 
-        let destination = destinations.current
         do {
             let receipt = try await destination.save(Note(text: content, monospaced: settings.monospaced))
             if let warning = receipt.warning {
                 show(.savedWithWarning(warning))
             } else {
-                show(.saved(destination: destination.name))
+                show(.saved(destination: destination.displayLocation))
             }
             let remaining = Self.remainingText(afterSaving: snapshot, from: settings.noteText)
             textAfterSave = remaining
@@ -65,20 +123,41 @@ final class NoteEditorModel: ObservableObject {
             isSaving = false
         } catch DestinationError.actionRequired(let recovery) {
             isSaving = false
-            show(.actionRequired(recovery.status))
-            presentRecovery(recovery)
+            askToFix(recovery)
         } catch DestinationError.timedOut {
             isSaving = false
-            show(.timedOut(destination: destination.name))
+            show(.timedOut, autoReset: false)
+            banner = EditorBanner(
+                kind: .error,
+                title: "\(destination.name) took too long",
+                detail: "Check \(destination.name) before retrying.",
+                actionTitle: "Open \(destination.name)",
+                action: { [weak self] in self?.openApp(of: destination) }
+            )
         } catch {
             isSaving = false
             print("Save failed: \(error)")
-            show(.saveFailed(hint: destination.failureHint))
+            show(.saveFailed, autoReset: false)
+            banner = EditorBanner(
+                kind: .error,
+                title: "Couldn't save to \(destination.name)",
+                detail: "Your draft is safe and still here.",
+                actionTitle: "Try Again",
+                action: { [weak self] in Task { await self?.save() } }
+            )
         }
+    }
+
+    private func openApp(of destination: any NoteDestination) {
+        guard let id = destination.openAppBundleID,
+              let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { return }
+        open(url)
     }
 
     // MARK: - Editing
     func textDidChange(to text: String) {
+        // A question about the draft is about the text as it was asked; typing withdraws it
+        if banner?.kind == .confirm || (banner != nil && isBlank(text)) { banner = nil }
         guard !isSaving else { return }
         // Clearing the editor after a save must not replace the "Saved" message
         if resetTask != nil && (text.isEmpty || text == textAfterSave) { return }
@@ -88,9 +167,45 @@ final class NoteEditorModel: ObservableObject {
         status = idleStatus(for: text)
     }
 
-    private func show(_ message: StatusMessage) {
+    func copyNote() {
+        guard !isBlank(settings.noteText) else { return }
+        pasteboard.clearContents()
+        pasteboard.setString(settings.noteText, forType: .string)
+    }
+
+    /// Asks inline, because an alert would close the popover
+    func requestClearDraft() {
+        guard !isSaving, !isBlank(settings.noteText) else { return }
+        banner = EditorBanner(
+            kind: .confirm,
+            title: "Clear this draft?",
+            detail: "This can't be undone.",
+            actionTitle: "Clear",
+            action: { [weak self] in self?.clearDraft() },
+            secondaryTitle: "Cancel",
+            secondaryAction: { [weak self] in self?.dismissBanner() }
+        )
+    }
+
+    func clearDraft() {
+        guard !isSaving else { return }
+        banner = nil
         resetTask?.cancel()
+        resetTask = nil
+        textAfterSave = nil
+        settings.noteText = ""
+        status = .readyToWrite
+    }
+
+    func dismissBanner() {
+        banner = nil
+    }
+
+    private func show(_ message: StatusMessage, autoReset: Bool = true) {
+        resetTask?.cancel()
+        resetTask = nil
         status = message
+        guard autoReset else { return }
         resetTask = Task { [weak self, resetDelay] in
             try? await Task.sleep(for: resetDelay)
             guard !Task.isCancelled, let self else { return }
@@ -103,6 +218,10 @@ final class NoteEditorModel: ObservableObject {
         Self.wordCount(of: text) == 0 ? .readyToWrite : .typing
     }
 
+    private func isBlank(_ text: String) -> Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     // MARK: - Rules
     static func wordCount(of text: String) -> Int {
         text.components(separatedBy: .whitespacesAndNewlines)
@@ -110,9 +229,17 @@ final class NoteEditorModel: ObservableObject {
             .count
     }
 
-    /// Only follow the text to the bottom when a line was added at the end
-    static func shouldScrollToEnd(from oldText: String, to newText: String) -> Bool {
-        newText != oldText && newText.hasPrefix(oldText) && newText.hasSuffix("\n")
+    static func characterCount(of text: String) -> Int {
+        text.count
+    }
+
+    /// "1 word", "29 words · 158 characters"
+    static func countSummary(of text: String) -> String {
+        let words = wordCount(of: text)
+        let wordsText = words == 1 ? "1 word" : "\(words) words"
+        guard words > 0 else { return wordsText }
+        let characters = characterCount(of: text)
+        return "\(wordsText) · \(characters) \(characters == 1 ? "character" : "characters")"
     }
 
     /// Removes the saved text while keeping anything typed after it
