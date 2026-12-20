@@ -81,8 +81,9 @@ struct IconPillButton: View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.system(size: 14, weight: .medium))
-                .frame(width: 30, height: 30)
+                .frame(width: 26, height: 26)
                 .background(isOn ? Theme.yellow.opacity(0.3) : .clear, in: Circle())
+                .frame(width: 30, height: 30)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

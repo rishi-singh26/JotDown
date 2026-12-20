@@ -31,7 +31,7 @@ class SettingsWindowController: NSWindowController, NSWindowDelegate {
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.titleVisibility = .visible
         window.titlebarAppearsTransparent = false
-        window.setContentSize(NSSize(width: 780, height: 640))
+        window.setContentSize(NSSize(width: 880, height: 640))
         window.minSize = NSSize(width: 680, height: 560)
         window.isReleasedWhenClosed = false
         window.center()

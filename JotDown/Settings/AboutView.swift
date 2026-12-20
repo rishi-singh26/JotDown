@@ -42,7 +42,7 @@ struct AboutView: View {
         }
         .confirmationDialog("Open Link?", isPresented: $showLinkOpenConfirmation, actions: {
             Button("Cancel", role: .cancel) {}
-            Button("Yes", role: .destructive) {
+            Button("Yes") {
                 if let url = URL(string: linkToOpen) {
                     openURL(url)
                 }

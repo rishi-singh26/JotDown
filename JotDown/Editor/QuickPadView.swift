@@ -148,10 +148,11 @@ struct QuickPadView: View {
         } label: {
             HStack(spacing: 6) {
                 AppTile(systemImage: model.destinationSymbol, size: 20)
-                Text(model.destinationName)
+                // Text(model.destinationName)
                 if let detail = pillDetail {
-                    Text("›").foregroundStyle(Theme.secondaryText)
-                    Text(detail).foregroundStyle(Theme.secondaryText)
+                    // Text("›").foregroundStyle(Theme.secondaryText)
+                    Text(detail)
+                        // .foregroundStyle(Theme.secondaryText)
                 }
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.system(size: 9, weight: .semibold))
@@ -159,8 +160,9 @@ struct QuickPadView: View {
             }
             .font(.system(size: 13, weight: .medium))
             .lineLimit(1)
-            .padding(.leading, 6)
-            .padding(.trailing, 9)
+            // .padding(.leading, 6)
+            // .padding(.trailing, 9)
+            .padding(.horizontal, 9)
             .frame(height: 32)
             .glassCapsule(interactive: true)
         }
