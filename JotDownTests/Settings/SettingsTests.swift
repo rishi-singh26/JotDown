@@ -25,9 +25,9 @@ final class SettingsTests: XCTestCase {
         )
         XCTAssertTrue(controller.window?.contentViewController is NSHostingController<SettingsRootView>)
         #if DEBUG
-        XCTAssertEqual(SettingsPane.allCases.map(\.rawValue), ["General", "Destination", "About", "Developer"])
+        XCTAssertEqual(SettingsPane.allCases.map(\.rawValue), ["General", "Saving", "Permissions", "About", "Developer"])
         #else
-        XCTAssertEqual(SettingsPane.allCases.map(\.rawValue), ["General", "Destination", "About"])
+        XCTAssertEqual(SettingsPane.allCases.map(\.rawValue), ["General", "Saving", "Permissions", "About"])
         #endif
     }
 
@@ -87,14 +87,25 @@ final class SettingsTests: XCTestCase {
         }
     }
 
+    func testRowsGoToThePageTheyAreOn() {
+        XCTAssertEqual(SettingsPane.page(forRow: AutomationTarget.notes.rawValue), .permissions)
+        XCTAssertEqual(SettingsPane.page(forRow: AutomationTarget.shortcutsEvents.rawValue), .permissions)
+        XCTAssertEqual(SettingsPane.page(forRow: AppleNotesDestination.shortcutFocus), .saving)
+        XCTAssertEqual(SettingsPane.page(forRow: nil), .saving)
+    }
+
     func testViewsRender() {
         assertRenders(SettingsRootView(settings: container.settings, destinations: container.destinations, updater: container.updater))
         let attention = SettingsNavigator()
-        attention.show(.destination, focus: AutomationTarget.notes.rawValue)
+        attention.show(.permissions, focus: AutomationTarget.notes.rawValue)
         assertRenders(SettingsRootView(settings: container.settings, destinations: container.destinations, updater: container.updater, navigator: attention))
         assertRenders(GeneralPane(settings: container.settings, updater: container.updater))
-        assertRenders(DestinationPane(destinations: container.destinations, settings: container.settings))
+        assertRenders(SavingPane(destinations: container.destinations, settings: container.settings))
+        assertRenders(PermissionsPane(destinations: container.destinations, settings: container.settings))
         assertRenders(AppleNotesSettingsView(
+            destination: AppleNotesDestination(settings: store.notesSettings, runner: FakeScriptRunner())
+        ))
+        assertRenders(AppleNotesPermissionsView(
             destination: AppleNotesDestination(settings: store.notesSettings, runner: FakeScriptRunner()),
             checker: FakeAutomationChecker(),
             shortcuts: FakeShortcutLookup()

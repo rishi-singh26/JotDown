@@ -1,11 +1,11 @@
 //
-//  DestinationPane.swift
+//  SavingPane.swift
 //  JotDown
 //
 
 import SwiftUI
 
-struct DestinationPane: View {
+struct SavingPane: View {
     let destinations: DestinationRegistry
     /// Observed so the pane follows a destination chosen elsewhere
     @ObservedObject var settings: SettingsStore

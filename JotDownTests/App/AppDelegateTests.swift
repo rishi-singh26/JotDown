@@ -147,15 +147,15 @@ final class AppDelegateTests: XCTestCase {
     }
 
     // MARK: - Settings pages
-    func testShowingDestinationSettingsOpensTheDestinationPage() {
+    func testAMissingPermissionOpensThePermissionsPage() {
         delegate.showDestinationSettings(focus: AutomationTarget.notes.rawValue)
 
         XCTAssertNotNil(delegate.settingsWindowController?.window)
-        XCTAssertEqual(delegate.settingsNavigator.pane, .destination)
+        XCTAssertEqual(delegate.settingsNavigator.pane, .permissions)
         XCTAssertEqual(delegate.settingsNavigator.focus, AutomationTarget.notes.rawValue)
     }
 
-    func testSettingsWhichAreAlreadyOpenMoveToTheDestinationPage() {
+    func testAMissingShortcutOpensTheSavingPage() {
         delegate.openSettingsWindow()
         let controller = delegate.settingsWindowController
         delegate.settingsNavigator.show(.about)
@@ -163,7 +163,7 @@ final class AppDelegateTests: XCTestCase {
         delegate.showDestinationSettings(focus: AppleNotesDestination.shortcutFocus)
 
         XCTAssertTrue(delegate.settingsWindowController === controller, "The open window is reused")
-        XCTAssertEqual(delegate.settingsNavigator.pane, .destination)
+        XCTAssertEqual(delegate.settingsNavigator.pane, .saving)
         XCTAssertEqual(delegate.settingsNavigator.focus, AppleNotesDestination.shortcutFocus)
     }
 
@@ -188,7 +188,7 @@ final class AppDelegateTests: XCTestCase {
     func testTheEditorOpensTheSettingsThroughTheApp() {
         delegate.editor.openDestinationSettings(AppleNotesDestination.shortcutFocus)
 
-        XCTAssertEqual(delegate.settingsNavigator.pane, .destination)
+        XCTAssertEqual(delegate.settingsNavigator.pane, .saving)
         XCTAssertEqual(delegate.settingsNavigator.focus, AppleNotesDestination.shortcutFocus)
         XCTAssertNotNil(delegate.settingsWindowController)
     }

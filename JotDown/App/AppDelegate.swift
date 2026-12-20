@@ -154,9 +154,9 @@ extension AppDelegate {
         if let controller = settingsWindowController { presenter.show(controller) }
     }
     
-    /// Opens the settings where a problem can be fixed, with the row which needs attention marked
+    /// Opens the settings page where a problem can be fixed, with the row which needs attention marked
     func showDestinationSettings(focus: String?) {
-        container.settingsNavigator.show(.destination, focus: focus)
+        container.settingsNavigator.show(SettingsPane.page(forRow: focus), focus: focus)
         openSettingsWindow()
     }
 

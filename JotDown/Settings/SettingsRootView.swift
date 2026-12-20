@@ -7,7 +7,8 @@ import SwiftUI
 
 enum SettingsPane: String, CaseIterable, Identifiable {
     case general = "General"
-    case destination = "Destination"
+    case saving = "Saving"
+    case permissions = "Permissions"
     case about = "About"
     #if DEBUG
     case developer = "Developer"
@@ -15,10 +16,16 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// The page a row which needs attention is on: the permissions are on their own page
+    static func page(forRow row: String?) -> SettingsPane {
+        row.flatMap(AutomationTarget.init(rawValue:)) == nil ? .saving : .permissions
+    }
+
     var symbol: String {
         switch self {
         case .general: "gearshape"
-        case .destination: "note.text"
+        case .saving: "square.and.arrow.down"
+        case .permissions: "lock.shield"
         case .about: "info.circle"
         #if DEBUG
         case .developer: "hammer"
@@ -59,7 +66,8 @@ struct SettingsRootView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     switch navigator.pane ?? .general {
                     case .general: GeneralPane(settings: settings, updater: updater)
-                    case .destination: DestinationPane(destinations: destinations, settings: settings)
+                    case .saving: SavingPane(destinations: destinations, settings: settings)
+                    case .permissions: PermissionsPane(destinations: destinations, settings: settings)
                     case .about: AboutView()
                     #if DEBUG
                     case .developer: DeveloperPane(showWelcome: showWelcome)

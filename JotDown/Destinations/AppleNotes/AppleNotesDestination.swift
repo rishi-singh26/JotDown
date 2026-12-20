@@ -101,7 +101,7 @@ final class AppleNotesDestination: NoteDestination {
         let name = target == .notes ? "Notes" : "Shortcuts"
         return Recovery(
             title: "Allow \(AppConstants.appName) to control \(name)",
-            message: "\(AppConstants.appName) needs this \(reason). Allow it under Settings › Destination › Permissions.",
+            message: "\(AppConstants.appName) needs this \(reason). Allow it under Settings › Permissions.",
             statusText: "Allow \(name) in Settings",
             focus: target.rawValue
         )
@@ -112,7 +112,7 @@ final class AppleNotesDestination: NoteDestination {
 
     static let installRecovery = Recovery(
         title: "The “\(shortcutName)” shortcut isn’t set up",
-        message: "Add the shortcut and verify it under Settings › Destination. Until then \(AppConstants.appName) can’t send with Shortcuts.",
+        message: "Add the shortcut and verify it under Settings › Saving. Until then \(AppConstants.appName) can’t send with Shortcuts.",
         statusText: "Set up the shortcut in Settings",
         focus: shortcutFocus
     )

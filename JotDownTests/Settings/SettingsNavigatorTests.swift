@@ -14,15 +14,15 @@ final class SettingsNavigatorTests: XCTestCase {
     func testShowingAPageSetsPageAndRow() {
         let navigator = SettingsNavigator()
 
-        navigator.show(.destination, focus: "notes")
+        navigator.show(.saving, focus: "notes")
 
-        XCTAssertEqual(navigator.pane, .destination)
+        XCTAssertEqual(navigator.pane, .saving)
         XCTAssertEqual(navigator.focus, "notes")
     }
 
     func testShowingAPageWithoutARowClearsTheOldMark() {
         let navigator = SettingsNavigator()
-        navigator.show(.destination, focus: "notes")
+        navigator.show(.saving, focus: "notes")
 
         navigator.show(.about)
 
@@ -32,7 +32,7 @@ final class SettingsNavigatorTests: XCTestCase {
 
     func testResetGoesBackToTheStart() {
         let navigator = SettingsNavigator()
-        navigator.show(.destination, focus: "shortcut")
+        navigator.show(.saving, focus: "shortcut")
 
         navigator.reset()
 
@@ -42,12 +42,12 @@ final class SettingsNavigatorTests: XCTestCase {
 
     func testChoosingAPageInTheSidebarDropsTheMark() async {
         let navigator = SettingsNavigator()
-        navigator.show(.destination, focus: "notes")
+        navigator.show(.saving, focus: "notes")
 
         navigator.pane = .general
         XCTAssertNil(navigator.focus, "Not marked on another page")
         await Task.yield()
-        navigator.pane = .destination
+        navigator.pane = .saving
 
         XCTAssertNil(navigator.focus, "The mark belongs to the visit the user was sent on")
     }
@@ -57,7 +57,7 @@ final class SettingsNavigatorTests: XCTestCase {
         var changes = 0
         let observation = navigator.objectWillChange.sink { changes += 1 }
 
-        navigator.show(.destination, focus: "notes")
+        navigator.show(.saving, focus: "notes")
         navigator.reset()
 
         XCTAssertGreaterThanOrEqual(changes, 4)
@@ -87,7 +87,7 @@ final class SettingsNavigatorTests: XCTestCase {
     /// The sidebar changes the pane while a view updates; SwiftUI warns about anything else published then
     func testChoosingAPagePublishesOnceAndOnlyOnce() async {
         let navigator = SettingsNavigator()
-        navigator.show(.destination, focus: "notes")
+        navigator.show(.saving, focus: "notes")
         var changes = 0
         let observation = navigator.objectWillChange.sink { changes += 1 }
 
@@ -100,7 +100,7 @@ final class SettingsNavigatorTests: XCTestCase {
 
     func testTheMarkGoesAwayWhenTheUserMovesToAnotherPage() {
         let navigator = SettingsNavigator()
-        navigator.show(.destination, focus: "notes")
+        navigator.show(.saving, focus: "notes")
         XCTAssertEqual(navigator.focus, "notes")
 
         navigator.pane = .general
@@ -110,9 +110,9 @@ final class SettingsNavigatorTests: XCTestCase {
 
     func testTheMarkStaysWhileTheUserIsOnThePageItWasSetFor() {
         let navigator = SettingsNavigator()
-        navigator.show(.destination, focus: "notes")
+        navigator.show(.saving, focus: "notes")
 
-        navigator.pane = .destination
+        navigator.pane = .saving
 
         XCTAssertEqual(navigator.focus, "notes")
     }

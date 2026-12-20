@@ -133,7 +133,7 @@ final class AppleNotesMethodTests: XCTestCase {
         XCTAssertEqual(shortcuts.statusText, "Allow Shortcuts in Settings")
         XCTAssertTrue(notes.message.contains("AppleScript"))
         XCTAssertTrue(shortcuts.message.contains("shortcut"))
-        XCTAssertTrue(notes.message.contains("Settings › Destination"))
+        XCTAssertTrue(notes.message.contains("Settings › Permissions"))
         XCTAssertEqual(notes.focus, AutomationTarget.notes.rawValue)
         XCTAssertEqual(shortcuts.focus, AutomationTarget.shortcutsEvents.rawValue)
         XCTAssertNotEqual(notes.focus, shortcuts.focus)
