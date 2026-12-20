@@ -26,6 +26,32 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertFalse(store.notesSettings.useShortcutToSave)
     }
 
+    func testTheDestinationPickerIsShownByDefaultInBoth() {
+        XCTAssertTrue(store.settings.showsDestinationInPopup)
+        XCTAssertTrue(store.settings.showsDestinationInWindow)
+        XCTAssertTrue(store.settings.showsDestination(inWindow: false))
+        XCTAssertTrue(store.settings.showsDestination(inWindow: true))
+    }
+
+    func testThePopupAndTheWindowChooseTheDestinationPickerIndependently() {
+        let settings = store.settings
+        settings.showsDestinationInPopup = false
+        XCTAssertFalse(settings.showsDestination(inWindow: false))
+        XCTAssertTrue(settings.showsDestination(inWindow: true))
+
+        settings.showsDestinationInPopup = true
+        settings.showsDestinationInWindow = false
+        XCTAssertTrue(settings.showsDestination(inWindow: false))
+        XCTAssertFalse(settings.showsDestination(inWindow: true))
+    }
+
+    func testTheDestinationPickerChoicePersists() {
+        store.settings.showsDestinationInPopup = false
+        let reloaded = SettingsStore(defaults: store.defaults)
+        XCTAssertFalse(reloaded.showsDestinationInPopup)
+        XCTAssertTrue(reloaded.showsDestinationInWindow)
+    }
+
     func testValuesPersist() {
         store.settings.noteText = "draft"
         store.settings.fontSize = 22

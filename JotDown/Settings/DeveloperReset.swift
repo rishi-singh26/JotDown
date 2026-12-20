@@ -45,6 +45,8 @@ struct DeveloperReset {
         AppConstants.Keys.fontSize,
         AppConstants.Keys.windowTranslucent,
         AppConstants.Keys.popupTranslucent,
+        AppConstants.Keys.showsDestinationInPopup,
+        AppConstants.Keys.showsDestinationInWindow,
         AppConstants.Keys.popupWidth,
         AppConstants.Keys.popupHeight
     ]

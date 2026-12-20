@@ -6,7 +6,7 @@
 import SwiftUI
 
 
-/// The size of the menu bar popup, how the editor's text looks, and the backgrounds of the popup and the window
+/// The size of the menu bar popup, how the toolbar looks, how the editor's text looks, and the backgrounds of the popup and the window
 struct EditorPane: View {
     @ObservedObject var settings: SettingsStore
 
@@ -18,6 +18,7 @@ struct EditorPane: View {
         VStack(alignment: .leading, spacing: 18) {
             PopupSizePicker(settings: settings)
             editor
+            toolbar
             appearance
         }
     }
@@ -55,6 +56,22 @@ struct EditorPane: View {
                 .padding(.top, 10)
                 .padding(.bottom, 12)
                 .accessibilityLabel("Preview of the editor text")
+        }
+    }
+
+    // MARK: - Toolbar
+    private var toolbar: some View {
+        SettingsGroup(title: "Toolbar") {
+            SettingsRow(title: "Destination picker in the popup") {
+                Toggle("Destination picker in the popup", isOn: $settings.showsDestinationInPopup)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+            }
+            SettingsRow(title: "Destination picker in the window", showsDivider: false) {
+                Toggle("Destination picker in the window", isOn: $settings.showsDestinationInWindow)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+            }
         }
     }
 

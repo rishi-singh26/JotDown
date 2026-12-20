@@ -30,7 +30,7 @@ final class SettingsPagesTests: XCTestCase {
     }
 
     func testEditorHasTheSizeStepper() {
-        XCTAssertEqual(controls(of: EditorPane(settings: container.settings)), Controls(steppers: 1))
+        XCTAssertEqual(controls(of: EditorPane(settings: container.settings)), Controls(switches: 2, steppers: 1))
     }
 
     func testHotkeysHasBothRecorders() {
@@ -45,7 +45,7 @@ final class SettingsPagesTests: XCTestCase {
     func testTheWindowShowsThePageTheSidebarSelects() {
         let expected: [SettingsPane: Controls] = [
             .general: Controls(switches: 2),
-            .editor: Controls(steppers: 1),
+            .editor: Controls(switches: 2, steppers: 1),
             .hotkeys: Controls(recorders: 2),
             .saving: Controls(),
             .permissions: Controls(),

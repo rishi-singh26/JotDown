@@ -19,6 +19,9 @@ final class SettingsStore: ObservableObject {
     @AppStorage var isWindowTranslucent: Bool
     @AppStorage var isPopupTranslucent: Bool
     @AppStorage var defaultDestinationID: String
+    /// Whether the destination picker is in the toolbar, of the menu bar popup and of the window
+    @AppStorage var showsDestinationInPopup: Bool
+    @AppStorage var showsDestinationInWindow: Bool
     @AppStorage var popupWidth: PopupWidth
     @AppStorage var popupHeight: PopupHeight
 
@@ -29,6 +32,8 @@ final class SettingsStore: ObservableObject {
         _isWindowTranslucent = AppStorage(wrappedValue: false, AppConstants.Keys.windowTranslucent, store: defaults)
         _isPopupTranslucent = AppStorage(wrappedValue: false, AppConstants.Keys.popupTranslucent, store: defaults)
         _defaultDestinationID = AppStorage(wrappedValue: "", AppConstants.Keys.defaultDestination, store: defaults)
+        _showsDestinationInPopup = AppStorage(wrappedValue: true, AppConstants.Keys.showsDestinationInPopup, store: defaults)
+        _showsDestinationInWindow = AppStorage(wrappedValue: true, AppConstants.Keys.showsDestinationInWindow, store: defaults)
         _popupWidth = AppStorage(wrappedValue: .regular, AppConstants.Keys.popupWidth, store: defaults)
         _popupHeight = AppStorage(wrappedValue: .regular, AppConstants.Keys.popupHeight, store: defaults)
     }
@@ -40,6 +45,11 @@ final class SettingsStore: ObservableObject {
             popupWidth = newValue.width
             popupHeight = newValue.height
         }
+    }
+
+    /// Whether the toolbar of the popup, or of the window, shows the destination picker
+    func showsDestination(inWindow: Bool) -> Bool {
+        inWindow ? showsDestinationInWindow : showsDestinationInPopup
     }
 
     func resetPopupSize() {

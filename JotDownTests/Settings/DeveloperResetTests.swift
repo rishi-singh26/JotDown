@@ -34,6 +34,8 @@ final class DeveloperResetTests: XCTestCase {
         defaults.set(21.0, forKey: AppConstants.Keys.fontSize)
         defaults.set(true, forKey: AppConstants.Keys.windowTranslucent)
         defaults.set(true, forKey: AppConstants.Keys.popupTranslucent)
+        defaults.set(false, forKey: AppConstants.Keys.showsDestinationInPopup)
+        defaults.set(false, forKey: AppConstants.Keys.showsDestinationInWindow)
         defaults.set("wide", forKey: AppConstants.Keys.popupWidth)
         defaults.set("tall", forKey: AppConstants.Keys.popupHeight)
         defaults.set("0 0 600 450", forKey: frameKey)
@@ -89,7 +91,8 @@ final class DeveloperResetTests: XCTestCase {
             AppConstants.Keys.windowTranslucent, AppConstants.Keys.popupTranslucent, AppConstants.Keys.shortcutVerified,
             AppConstants.Keys.useShortcutToSave, AppConstants.Keys.notesPermission, AppConstants.Keys.shortcutsPermission,
             AppConstants.Keys.defaultDestination, AppConstants.Keys.onboardingCompleted,
-            AppConstants.Keys.popupWidth, AppConstants.Keys.popupHeight
+            AppConstants.Keys.popupWidth, AppConstants.Keys.popupHeight,
+            AppConstants.Keys.showsDestinationInPopup, AppConstants.Keys.showsDestinationInWindow
         ]
         XCTAssertEqual(covered, Set(all), "A new key needs a place in the Developer section")
     }
@@ -140,6 +143,8 @@ final class DeveloperResetTests: XCTestCase {
         XCTAssertFalse(settings.monospaced)
         XCTAssertFalse(settings.isWindowTranslucent)
         XCTAssertFalse(settings.isPopupTranslucent)
+        XCTAssertTrue(settings.showsDestinationInPopup)
+        XCTAssertTrue(settings.showsDestinationInWindow)
         XCTAssertEqual(settings.defaultDestinationID, "")
         XCTAssertFalse(notes.isShortcutVerified)
         XCTAssertEqual(notes.method, .appleScript)

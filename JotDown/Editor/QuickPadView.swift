@@ -95,7 +95,7 @@ struct QuickPadView: View {
     private var topBar: some View {
         HStack(spacing: 8) {
             if isWindow { Color.clear.frame(width: Self.trafficLightsWidth, height: 1) }
-            destinationMenu
+            if settings.showsDestination(inWindow: isWindow) { destinationMenu }
             Spacer(minLength: 8)
             HStack(spacing: 0) {
                 if isWindow {
