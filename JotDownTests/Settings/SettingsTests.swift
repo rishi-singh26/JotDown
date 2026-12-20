@@ -25,9 +25,9 @@ final class SettingsTests: XCTestCase {
         )
         XCTAssertTrue(controller.window?.contentViewController is NSHostingController<SettingsRootView>)
         #if DEBUG
-        XCTAssertEqual(SettingsPane.allCases.map(\.rawValue), ["General", "Saving", "Permissions", "About", "Developer"])
+        XCTAssertEqual(SettingsPane.allCases.map(\.rawValue), ["General", "Saving", "Permissions", "Editor", "Hotkeys", "About", "Developer"])
         #else
-        XCTAssertEqual(SettingsPane.allCases.map(\.rawValue), ["General", "Saving", "Permissions", "About"])
+        XCTAssertEqual(SettingsPane.allCases.map(\.rawValue), ["General", "Saving", "Permissions", "Editor", "Hotkeys", "About"])
         #endif
     }
 
@@ -87,6 +87,16 @@ final class SettingsTests: XCTestCase {
         }
     }
 
+    func testTheSidebarGroupsTheTiles() {
+        var expected: [[SettingsPane]] = [[.general], [.saving, .permissions], [.editor, .hotkeys], [.about]]
+        #if DEBUG
+        expected.append([.developer])
+        #endif
+
+        XCTAssertEqual(SettingsPane.groups, expected)
+        XCTAssertEqual(SettingsPane.groups.flatMap { $0 }, SettingsPane.allCases, "Every page is in exactly one group, in order")
+    }
+
     func testRowsGoToThePageTheyAreOn() {
         XCTAssertEqual(SettingsPane.page(forRow: AutomationTarget.notes.rawValue), .permissions)
         XCTAssertEqual(SettingsPane.page(forRow: AutomationTarget.shortcutsEvents.rawValue), .permissions)
@@ -99,7 +109,9 @@ final class SettingsTests: XCTestCase {
         let attention = SettingsNavigator()
         attention.show(.permissions, focus: AutomationTarget.notes.rawValue)
         assertRenders(SettingsRootView(settings: container.settings, destinations: container.destinations, updater: container.updater, navigator: attention))
-        assertRenders(GeneralPane(settings: container.settings, updater: container.updater))
+        assertRenders(GeneralPane(updater: container.updater))
+        assertRenders(EditorPane(settings: container.settings))
+        assertRenders(HotkeysPane())
         assertRenders(SavingPane(destinations: container.destinations, settings: container.settings))
         assertRenders(PermissionsPane(destinations: container.destinations, settings: container.settings))
         assertRenders(AppleNotesSettingsView(

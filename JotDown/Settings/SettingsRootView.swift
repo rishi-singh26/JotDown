@@ -9,12 +9,28 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     case general = "General"
     case saving = "Saving"
     case permissions = "Permissions"
+    case editor = "Editor"
+    case hotkeys = "Hotkeys"
     case about = "About"
     #if DEBUG
     case developer = "Developer"
     #endif
 
     var id: String { rawValue }
+
+    /// The sidebar's sections, each set apart from the next
+    static var groups: [[SettingsPane]] {
+        var groups: [[SettingsPane]] = [
+            [.general],
+            [.saving, .permissions],
+            [.editor, .hotkeys],
+            [.about]
+        ]
+        #if DEBUG
+        groups.append([.developer])
+        #endif
+        return groups
+    }
 
     /// The page a row which needs attention is on: the permissions are on their own page
     static func page(forRow row: String?) -> SettingsPane {
@@ -26,6 +42,8 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .general: "gearshape"
         case .saving: "square.and.arrow.down"
         case .permissions: "lock.shield"
+        case .editor: "pencil.line"
+        case .hotkeys: "keyboard"
         case .about: "info.circle"
         #if DEBUG
         case .developer: "hammer"
@@ -54,9 +72,15 @@ struct SettingsRootView: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: $visibility) {
-            List(SettingsPane.allCases, selection: $navigator.pane) { pane in
-                Label(pane.rawValue, systemImage: pane.symbol)
-                    .tag(pane)
+            List(selection: $navigator.pane) {
+                ForEach(Array(SettingsPane.groups.enumerated()), id: \.offset) { _, panes in
+                    Section {
+                        ForEach(panes) { pane in
+                            Label(pane.rawValue, systemImage: pane.symbol)
+                                .tag(pane)
+                        }
+                    }
+                }
             }
             .listStyle(.sidebar)
             .navigationSplitViewColumnWidth(212)
@@ -65,7 +89,9 @@ struct SettingsRootView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     switch navigator.pane ?? .general {
-                    case .general: GeneralPane(settings: settings, updater: updater)
+                    case .general: GeneralPane(updater: updater)
+                    case .editor: EditorPane(settings: settings)
+                    case .hotkeys: HotkeysPane()
                     case .saving: SavingPane(destinations: destinations, settings: settings)
                     case .permissions: PermissionsPane(destinations: destinations, settings: settings)
                     case .about: AboutView()

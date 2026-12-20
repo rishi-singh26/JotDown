@@ -3,7 +3,7 @@ import SwiftUI
 @testable import JotDown
 
 @MainActor
-final class GeneralPaneTests: XCTestCase {
+final class EditorPaneTests: XCTestCase {
     private var store: TestStore!
     private var container: AppContainer!
 
@@ -18,14 +18,14 @@ final class GeneralPaneTests: XCTestCase {
 
     // MARK: - The sizes
     func testTheSizesRunFromTenToThirtyPointsInSingleSteps() {
-        XCTAssertEqual(GeneralPane.fontRange, 10.0...30.0)
-        XCTAssertEqual(GeneralPane.fontStep, 1)
+        XCTAssertEqual(EditorPane.fontRange, 10.0...30.0)
+        XCTAssertEqual(EditorPane.fontStep, 1)
     }
 
     func testTheDefaultSizeIsOneOfTheChoices() {
         let size = container.settings.fontSize
-        XCTAssertTrue(GeneralPane.fontRange.contains(size))
-        XCTAssertEqual(size.truncatingRemainder(dividingBy: GeneralPane.fontStep), 0, "A step lands on whole sizes")
+        XCTAssertTrue(EditorPane.fontRange.contains(size))
+        XCTAssertEqual(size.truncatingRemainder(dividingBy: EditorPane.fontStep), 0, "A step lands on whole sizes")
     }
 
     // MARK: - The stepper
@@ -59,25 +59,25 @@ final class GeneralPaneTests: XCTestCase {
     }
 
     func testTheStepperStopsAtTheLargestSize() async throws {
-        container.settings.fontSize = GeneralPane.fontRange.upperBound
+        container.settings.fontSize = EditorPane.fontRange.upperBound
         let (window, steppers) = try renderedSteppers()
         defer { window.close() }
 
         press(try XCTUnwrap(steppers.first), by: 1)
         try await settle()
 
-        XCTAssertEqual(container.settings.fontSize, GeneralPane.fontRange.upperBound)
+        XCTAssertEqual(container.settings.fontSize, EditorPane.fontRange.upperBound)
     }
 
     func testTheStepperStopsAtTheSmallestSize() async throws {
-        container.settings.fontSize = GeneralPane.fontRange.lowerBound
+        container.settings.fontSize = EditorPane.fontRange.lowerBound
         let (window, steppers) = try renderedSteppers()
         defer { window.close() }
 
         press(try XCTUnwrap(steppers.first), by: -1)
         try await settle()
 
-        XCTAssertEqual(container.settings.fontSize, GeneralPane.fontRange.lowerBound)
+        XCTAssertEqual(container.settings.fontSize, EditorPane.fontRange.lowerBound)
     }
 
     /// Does what a click on one of the stepper's arrows does: moves its value and sends its action
@@ -92,7 +92,7 @@ final class GeneralPaneTests: XCTestCase {
 
     /// Renders the pane and returns the steppers found in it
     private func renderedSteppers() throws -> (NSWindow, [NSStepper]) {
-        let pane = GeneralPane(settings: container.settings, updater: container.updater)
+        let pane = EditorPane(settings: container.settings)
         let window = NSWindow(contentViewController: NSHostingController(rootView: pane.frame(width: 600, height: 700)))
         window.isReleasedWhenClosed = false
         window.orderFront(nil)
