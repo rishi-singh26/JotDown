@@ -6,7 +6,7 @@
 import SwiftUI
 
 
-/// How the editor's text looks, and the backgrounds of the popup and the window
+/// The size of the menu bar popup, how the editor's text looks, and the backgrounds of the popup and the window
 struct EditorPane: View {
     @ObservedObject var settings: SettingsStore
 
@@ -16,6 +16,7 @@ struct EditorPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
+            PopupSizePicker(settings: settings)
             editor
             appearance
         }

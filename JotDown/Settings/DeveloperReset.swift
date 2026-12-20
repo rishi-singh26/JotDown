@@ -44,7 +44,9 @@ struct DeveloperReset {
         AppConstants.Keys.monospaced,
         AppConstants.Keys.fontSize,
         AppConstants.Keys.windowTranslucent,
-        AppConstants.Keys.popupTranslucent
+        AppConstants.Keys.popupTranslucent,
+        AppConstants.Keys.popupWidth,
+        AppConstants.Keys.popupHeight
     ]
 
     let defaults: UserDefaults

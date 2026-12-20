@@ -23,6 +23,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private let container = AppContainer()
     var settingsNavigator: SettingsNavigator { container.settingsNavigator }
     var editor: NoteEditorModel { container.editor }
+    var settings: SettingsStore { container.settings }
     private let presenter = WindowPresenter()
     
     private var statusItemController: StatusItemController?
@@ -39,7 +40,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         // The status item and popover must exist before a hotkey can use them
         statusItemController = StatusItemController(
-            content: NSHostingController(rootView: makeEditorView(isWindow: false, pin: PinState()))
+            content: NSHostingController(rootView: makeEditorView(isWindow: false, pin: PinState())),
+            size: { [weak self] in self?.container.settings.popupSize.size ?? PopupSize.standard.size }
         )
         
         container.editor.openDestinationSettings = { [weak self] focus in self?.showDestinationSettings(focus: focus) }

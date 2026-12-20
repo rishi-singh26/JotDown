@@ -20,6 +20,8 @@ class AppConstants {
         static let fontSize = "fontSize"
         static let windowTranslucent = "windowTranslucent"
         static let popupTranslucent = "popupTranslucent"
+        static let popupWidth = "popupWidth"
+        static let popupHeight = "popupHeight"
         static let shortcutVerified = "shortcutVerified"
         static let useShortcutToSave = "useShortcutToSave"
         static let notesPermission = "notesPermission"

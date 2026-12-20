@@ -65,6 +65,38 @@ final class AppDelegateTests: XCTestCase {
         XCTAssertNotNil(delegate.popover.contentViewController)
     }
 
+    func testThePopoverOpensWithTheSizeChosenInTheSettings() async throws {
+        let screen = try XCTUnwrap(NSScreen.main).visibleFrame
+        defer {
+            delegate.popover.close()
+            delegate.settings.resetPopupSize()
+        }
+
+        // A popover which is still closing would be closed by the toggle instead of opened
+        try await closePopover()
+        delegate.settings.resetPopupSize()
+        delegate.togglePopover()
+        XCTAssertEqual(delegate.popover.contentSize, PopupSize.fitted(PopupSize.standard.size, in: screen), "Nothing chosen")
+
+        try await closePopover()
+        delegate.settings.popupSize = PopupSize(width: .compact, height: .short)
+        delegate.togglePopover()
+        XCTAssertEqual(
+            delegate.popover.contentSize,
+            PopupSize.fitted(PopupSize(width: .compact, height: .short).size, in: screen),
+            "The choice made in the settings"
+        )
+    }
+
+    /// Closes the popover and waits until it is no longer shown; skips where it never closes
+    private func closePopover() async throws {
+        delegate.popover.close()
+        for _ in 0..<40 where delegate.popover.isShown {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        try XCTSkipIf(delegate.popover.isShown, "the popover did not close")
+    }
+
     func testMenuItems() throws {
         for title in ["Quit JotDown", "Undo", "Redo", "Cut", "Copy", "Paste", "Select All", "Minimize", "Close"] {
             _ = try item(titled: title)
