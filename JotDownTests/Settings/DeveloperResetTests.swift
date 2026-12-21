@@ -24,6 +24,7 @@ final class DeveloperResetTests: XCTestCase {
     /// A user who has used everything: every key has a value
     private func fillEverything() {
         defaults.set(true, forKey: AppConstants.Keys.onboardingCompleted)
+        defaults.set(true, forKey: AppConstants.Keys.onboardingStarted)
         defaults.set(true, forKey: AppConstants.Keys.shortcutVerified)
         defaults.set(true, forKey: AppConstants.Keys.useShortcutToSave)
         defaults.set("allowed", forKey: AppConstants.Keys.notesPermission)
@@ -51,7 +52,8 @@ final class DeveloperResetTests: XCTestCase {
         reset.reset(.welcome)
 
         XCTAssertFalse(isSet(AppConstants.Keys.onboardingCompleted))
-        for key in flagKeys where key != AppConstants.Keys.onboardingCompleted { XCTAssertTrue(isSet(key), key) }
+        XCTAssertFalse(isSet(AppConstants.Keys.onboardingStarted))
+        for key in flagKeys where !DeveloperReset.Flag.welcome.keys.contains(key) { XCTAssertTrue(isSet(key), key) }
     }
 
     func testResettingTheShortcutClearsVerificationAndMethod() {
@@ -90,7 +92,7 @@ final class DeveloperResetTests: XCTestCase {
             AppConstants.Keys.quickPadDraft, AppConstants.Keys.monospaced, AppConstants.Keys.fontSize,
             AppConstants.Keys.windowTranslucent, AppConstants.Keys.popupTranslucent, AppConstants.Keys.shortcutVerified,
             AppConstants.Keys.useShortcutToSave, AppConstants.Keys.notesPermission, AppConstants.Keys.shortcutsPermission,
-            AppConstants.Keys.defaultDestination, AppConstants.Keys.onboardingCompleted,
+            AppConstants.Keys.defaultDestination, AppConstants.Keys.onboardingCompleted, AppConstants.Keys.onboardingStarted,
             AppConstants.Keys.popupWidth, AppConstants.Keys.popupHeight,
             AppConstants.Keys.showsDestinationInPopup, AppConstants.Keys.showsDestinationInWindow
         ]

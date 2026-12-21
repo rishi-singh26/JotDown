@@ -17,9 +17,25 @@ enum AccessibilityText {
         "⇞": "Page Up", "⇟": "Page Down", "↖": "Home", "↘": "End"
     ]
 
-    /// "⌥⌘J" as "Option Command J"; the symbols are not read well
+    /// Keys which VoiceOver tends to leave out when they stand alone
+    private static let punctuationNames: [Character: String] = [
+        ",": "Comma", ".": "Period", "/": "Slash", "\\": "Backslash", ";": "Semicolon", "'": "Quote",
+        "[": "Left Bracket", "]": "Right Bracket", "-": "Minus", "=": "Equals", "`": "Grave Accent"
+    ]
+
+    private static let modifierSymbols: Set<Character> = ["⌃", "⌥", "⇧", "⌘"]
+
+    /// "⌥⌘J" as "Option Command J"; the symbols are not read well.
+    /// What follows the modifiers is one key, which may be a word such as "Space" or "F12"
     static func spoken(shortcutSymbols symbols: String) -> String {
-        symbols.map { keyNames[$0] ?? String($0) }.joined(separator: " ")
+        var words = symbols.prefix { modifierSymbols.contains($0) }.compactMap { keyNames[$0] }
+        let key = String(symbols.drop { modifierSymbols.contains($0) })
+        if key.count == 1, let character = key.first {
+            words.append(keyNames[character] ?? punctuationNames[character] ?? key)
+        } else if !key.isEmpty {
+            words.append(key)
+        }
+        return words.joined(separator: " ")
     }
 
     @MainActor
@@ -82,11 +98,39 @@ enum AccessibilityText {
         static let clearDraftKeys = "⇧⌘⌫"
         static let settings = "Settings…"
         static let settingsKeys = "⌘,"
+        static let welcomeGuide = "Welcome Guide"
         static let checkForUpdates = "Check for Updates…"
         static let quitKeys = "⌘Q"
 
         static var allTitles: [String] {
-            [more, keepOnTop, showPopup, copyNote, clearDraft, settings, checkForUpdates]
+            [more, keepOnTop, showPopup, copyNote, clearDraft, settings, welcomeGuide, checkForUpdates]
+        }
+    }
+
+    // MARK: - Welcome
+    enum Welcome {
+        static func position(step: Int, of count: Int) -> String {
+            "Step \(step) of \(count)"
+        }
+
+        /// What is read on arriving at a page: where it is, its name, and what is wrong if something is
+        static func title(step: Int, of count: Int, title: String, notice: String?) -> String {
+            let base = "\(position(step: step, of: count)), \(title)"
+            guard let notice else { return base }
+            return "\(base). \(notice)"
+        }
+
+        static func allow(_ appName: String) -> String { "Allow \(AppConstants.appName) to control \(appName)" }
+        static func openPrivacySettings(_ appName: String) -> String { "Open Privacy Settings for \(appName)" }
+        static func checkAgain(_ appName: String) -> String { "Check \(appName) permission again" }
+        static let addShortcut = "Add the \(AppConstants.appName) shortcut"
+        static let verifyShortcut = "Verify the shortcut"
+        static let verifyShortcutAgain = "Verify the shortcut again"
+        static let shortcutAdded = "Shortcut added. Verify it next."
+
+        /// "Send note, Command S"
+        static func shortcut(_ action: String, keys: String) -> String {
+            "\(action), \(spoken(shortcutSymbols: keys))"
         }
     }
 

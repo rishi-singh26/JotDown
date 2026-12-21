@@ -15,6 +15,7 @@ struct EditorActions {
     var togglePin: () -> Void = {}
     var openSettings: () -> Void = {}
     var openAbout: () -> Void = {}
+    var openWelcome: () -> Void = {}
     var checkForUpdates: () -> Void = {}
     var quit: () -> Void = {}
 }
@@ -201,6 +202,7 @@ struct QuickPadView: View {
             Button(EditorMenuText.settings, action: actions.openSettings)
                 .accessibilityHint(AccessibilityText.shortcutHint(EditorMenuText.settingsKeys))
             Button("About \(AppConstants.appName)", action: actions.openAbout)
+            Button(EditorMenuText.welcomeGuide, action: actions.openWelcome)
             Button(EditorMenuText.checkForUpdates, action: actions.checkForUpdates)
             Divider()
             Button("Quit \(AppConstants.appName)", action: actions.quit)

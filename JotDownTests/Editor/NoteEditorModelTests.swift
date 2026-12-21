@@ -440,6 +440,35 @@ final class NoteEditorModelTests: XCTestCase {
         XCTAssertEqual(NoteEditorModel.remainingText(afterSaving: "ab", from: "abcd"), "cd")
         XCTAssertEqual(NoteEditorModel.remainingText(afterSaving: "ab", from: "xab"), "xab")
     }
+
+    // MARK: - A hidden editor
+    func testAFailureIsAnnouncedWhenNoEditorIsOnScreen() async {
+        let fake = FakeDestination()
+        for error in [DestinationError.failed("x"), .timedOut, .actionRequired(AppleNotesDestination.installRecovery)] {
+            fake.result = .failure(error)
+            model = makeModel(resetDelay: .seconds(60), destination: fake)
+            model.isEditorVisible = { false }
+            settings.noteText = "keep"
+
+            await model.save()
+
+            XCTAssertEqual(announcer.spoken.last, model.banner.map(AccessibilityText.spoken(banner:)))
+        }
+    }
+
+    func testShowingTheEditorAgainRepeatsTheBanner() async {
+        let fake = FakeDestination()
+        fake.result = .failure(DestinationError.failed("x"))
+        model = makeModel(resetDelay: .seconds(60), destination: fake)
+        settings.noteText = "keep"
+        await model.save()
+        let first = model.banner?.id
+
+        model.repeatBanner()
+
+        XCTAssertNotNil(model.banner)
+        XCTAssertNotEqual(model.banner?.id, first)
+    }
 }
 
 
@@ -768,4 +797,3 @@ final class NoteEditorModelFollowsSettingsTests: XCTestCase {
         bothObservation.cancel()
     }
 }
-

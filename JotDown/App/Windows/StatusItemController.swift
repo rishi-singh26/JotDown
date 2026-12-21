@@ -13,9 +13,15 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     private var dismisser: PopoverDismisser?
     /// The size the user chose, asked for each time the popover opens
     private let chosenSize: () -> CGSize
+    private let onShow: () -> Void
 
-    init(content: NSViewController, size: @escaping () -> CGSize = { PopupSize.standard.size }) {
+    init(
+        content: NSViewController,
+        size: @escaping () -> CGSize = { PopupSize.standard.size },
+        onShow: @escaping () -> Void = {}
+    ) {
         chosenSize = size
+        self.onShow = onShow
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         popover = NSPopover()
         super.init()
@@ -73,6 +79,7 @@ extension StatusItemController {
         dismisser = PopoverDismisser { [weak self] in self?.popover.close() }
         dismisser?.start()
         NoteNSTextView.focusEditor(in: popover.contentViewController?.view.window)
+        onShow()
     }
 
     func popoverDidClose(_ notification: Notification) {

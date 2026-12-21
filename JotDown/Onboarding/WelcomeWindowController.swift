@@ -8,11 +8,16 @@ import SwiftUI
 
 @MainActor
 final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
+    let model: WelcomeModel
+    private let onFinish: @MainActor () -> Void
     private let onClose: @MainActor () -> Void
 
-    init(settings: AppleNotesSettings, onClose: @escaping @MainActor () -> Void) {
+    /// `onClose` runs however the window closes; `onFinish` only after "Get Started"
+    init(model: WelcomeModel, onFinish: @escaping @MainActor () -> Void = {}, onClose: @escaping @MainActor () -> Void) {
+        self.model = model
+        self.onFinish = onFinish
         self.onClose = onClose
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 624),
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: WelcomeView.size),
                               styleMask: [.titled, .closable, .fullSizeContentView],
                               backing: .buffered, defer: false)
         window.title = "Welcome to \(AppConstants.appName)"
@@ -20,8 +25,11 @@ final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
         super.init(window: window)
-        let content = NSHostingController(rootView: WelcomeView(settings: settings, getStarted: { [weak self] in
-            self?.window?.close()
+        let content = NSHostingController(rootView: WelcomeView(model: model, getStarted: { [weak self] in
+            // Closing lets go of this controller, which still has to report that the welcome is done
+            guard let self else { return }
+            self.window?.close()
+            self.onFinish()
         }))
         window.contentViewController = content
         // The content decides the size. Centering before it is known puts the window in the wrong place,
@@ -29,6 +37,10 @@ final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
         window.setContentSize(content.view.fittingSize)
         window.center()
         window.delegate = self
+        model.bringForward = { [weak window] in
+            NSApp.activate(ignoringOtherApps: true)
+            window?.makeKeyAndOrderFront(nil)
+        }
     }
 
     required init?(coder: NSCoder) {
@@ -36,6 +48,7 @@ final class WelcomeWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        model.isClosed = true
         onClose()
     }
 }

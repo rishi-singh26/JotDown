@@ -29,9 +29,13 @@ struct OnboardingState {
     /// People who used JotDown before the welcome window existed are not welcomed
     func shouldShow() -> Bool {
         guard !isTesting, !isCompleted else { return false }
-        if Self.existingUserKeys.contains(where: { defaults.object(forKey: $0) != nil }) {
-            isCompleted = true
-            return false
+        // The welcome itself writes some of these keys, so they say nothing once it has started
+        if !defaults.bool(forKey: AppConstants.Keys.onboardingStarted) {
+            if Self.existingUserKeys.contains(where: { defaults.object(forKey: $0) != nil }) {
+                isCompleted = true
+                return false
+            }
+            defaults.set(true, forKey: AppConstants.Keys.onboardingStarted)
         }
         return true
     }

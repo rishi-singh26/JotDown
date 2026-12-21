@@ -123,7 +123,14 @@ final class SettingsTests: XCTestCase {
             shortcuts: FakeShortcutLookup()
         ))
         assertRenders(AboutView())
-        assertRenders(WelcomeView(settings: store.notesSettings, permission: FakeAutomationChecker(), getStarted: {}), height: 700)
+        let welcome = WelcomeModel(
+            destination: AppleNotesDestination(settings: store.notesSettings, runner: FakeScriptRunner()),
+            checker: FakeAutomationChecker(), shortcuts: FakeShortcutLookup()
+        )
+        for _ in WelcomeStep.allCases {
+            assertRenders(WelcomeView(model: welcome, getStarted: {}), height: 700)
+            welcome.next()
+        }
         assertRenders(QuickPadView(settings: container.settings, model: container.editor))
         assertRenders(QuickPadView(settings: container.settings, model: container.editor, isWindow: true))
     }

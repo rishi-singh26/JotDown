@@ -9,7 +9,8 @@ import SwiftUI
 struct EditorBanner: Identifiable {
     enum Kind { case error, warning, confirm }
 
-    let id = UUID()
+    /// A new one makes the banner take the VoiceOver focus again
+    var id = UUID()
     let kind: Kind
     let title: String
     let detail: String

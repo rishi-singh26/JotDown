@@ -23,6 +23,14 @@ final class AppDelegateTests: XCTestCase {
         delegate.jotDownWindowController?.window?.close()
         delegate.settingsWindowController?.window?.close()
         delegate.aboutWindowController?.window?.close()
+        closeWelcome()
+    }
+
+    /// Closing the welcome marks it as seen, which the next test run must not inherit
+    private func closeWelcome() {
+        guard let window = delegate.welcomeWindowController?.window else { return }
+        window.close()
+        AppEnvironment.defaults.removeObject(forKey: AppConstants.Keys.onboardingCompleted)
     }
 
     private var menuItems: [NSMenuItem] {
@@ -408,5 +416,68 @@ final class AppDelegateTests: XCTestCase {
         host.rootView.actions.openAbout()
 
         XCTAssertNotNil(delegate.aboutWindowController)
+    }
+
+    // MARK: - Help and the welcome guide
+    func testTheHelpMenuIsLastAndSearchable() throws {
+        let help = try XCTUnwrap(NSApp.mainMenu?.items.last?.submenu)
+
+        XCTAssertIdentical(NSApp.helpMenu, help)
+        XCTAssertEqual(
+            help.items.filter { !$0.isSeparatorItem }.map(\.title),
+            ["Welcome Guide", "JotDown Website", "Privacy Policy", "Report an Issue…"]
+        )
+        XCTAssertTrue(help.items.filter { !$0.isSeparatorItem }.allSatisfy { $0.target === delegate })
+    }
+
+    func testTheWelcomeGuideOpensOnce() throws {
+        delegate.openWelcomeWindow()
+        let window = try XCTUnwrap(delegate.welcomeWindowController?.window)
+        delegate.openWelcomeWindow()
+
+        XCTAssertIdentical(delegate.welcomeWindowController?.window, window)
+        closeWelcome()
+        XCTAssertNil(delegate.welcomeWindowController)
+    }
+
+    func testGetStartedClosesTheGuideAndOpensThePopup() async throws {
+        defer {
+            delegate.popover.close()
+            AppEnvironment.defaults.removeObject(forKey: AppConstants.Keys.onboardingCompleted)
+        }
+        try await closePopover()
+        delegate.openWelcomeWindow()
+        let host = try XCTUnwrap(delegate.welcomeWindowController?.window?.contentViewController as? NSHostingController<WelcomeView>)
+
+        host.rootView.getStarted()
+        XCTAssertNil(delegate.welcomeWindowController)
+        try await Task.sleep(for: .seconds(1))
+
+        XCTAssertTrue(delegate.popover.isShown, "It stays open after the app has left the Dock")
+    }
+
+    func testOpeningThePopupRepeatsTheBanner() async throws {
+        delegate.settings.noteText = "draft"
+        defer {
+            delegate.editor.dismissBanner()
+            delegate.settings.noteText = ""
+            delegate.popover.close()
+        }
+        try await closePopover()
+        delegate.editor.requestClearDraft()
+        let first = try XCTUnwrap(delegate.editor.banner?.id)
+
+        delegate.togglePopover()
+        try await Task.sleep(for: .seconds(1))
+
+        XCTAssertNotEqual(delegate.editor.banner?.id, first)
+    }
+
+    func testTheEditorMenuCanOpenTheWelcomeGuide() throws {
+        let host = try XCTUnwrap(delegate.popover.contentViewController as? NSHostingController<QuickPadView>)
+
+        host.rootView.actions.openWelcome()
+
+        XCTAssertNotNil(delegate.welcomeWindowController)
     }
 }

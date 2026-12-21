@@ -68,6 +68,21 @@ enum MainMenuBuilder {
         pinItem.target = delegate
         windowMenu.addItem(pinItem)
 
+        // Help menu. macOS adds the field which searches all menus
+        let helpMenu = addSubmenu(to: mainMenu, title: "Help")
+        func addHelpItem(_ title: String, _ action: Selector) {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            item.target = delegate
+            helpMenu.addItem(item)
+        }
+        addHelpItem(AccessibilityText.EditorMenu.welcomeGuide, #selector(AppDelegate.openWelcomeWindow))
+        helpMenu.addItem(NSMenuItem.separator())
+        addHelpItem("\(AppConstants.appName) Website", #selector(AppDelegate.openWebsite))
+        addHelpItem("Privacy Policy", #selector(AppDelegate.openPrivacyPolicy))
+        helpMenu.addItem(NSMenuItem.separator())
+        addHelpItem("Report an Issue…", #selector(AppDelegate.reportIssue))
+        NSApp.helpMenu = helpMenu
+
         // Tell NSApp to manage this as the window menu (enables automatic window list)
         NSApp.windowsMenu = windowMenu
         NSApp.mainMenu = mainMenu

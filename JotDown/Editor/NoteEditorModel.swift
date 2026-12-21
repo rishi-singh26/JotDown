@@ -21,6 +21,8 @@ final class NoteEditorModel: ObservableObject {
     private let pasteboard: NSPasteboard
     private let open: @MainActor (URL) -> Void
     private let announcer: any Announcing
+    /// Whether a banner can be seen, and so take the VoiceOver focus. Set by the app
+    var isEditorVisible: @MainActor () -> Bool = { true }
     /// Opens the settings where `Recovery.focus` can be fixed. Set by the app, which owns the windows
     var openDestinationSettings: @MainActor (_ focus: String?) -> Void = { _ in }
     private var resetTask: Task<Void, Never>?
@@ -207,11 +209,18 @@ final class NoteEditorModel: ObservableObject {
         banner = nil
     }
 
-    /// Shows a banner. It is not announced: the banner takes the VoiceOver focus and reads itself
+    /// The editor was shown again: a banner which appeared while it was hidden has not been read
+    func repeatBanner() {
+        banner?.id = UUID()
+    }
+
+    /// Shows a banner. It takes the VoiceOver focus and reads itself, so it is only announced when
+    /// there is no editor on screen for it to do that in
     private func present(_ banner: EditorBanner, spokenPrefix: String? = nil) {
         var banner = banner
         banner.spokenPrefix = spokenPrefix
         self.banner = banner
+        if !isEditorVisible() { announcer.announce(AccessibilityText.spoken(banner: banner)) }
     }
 
     private func show(_ message: StatusMessage, autoReset: Bool = true, announce: Bool = true) {

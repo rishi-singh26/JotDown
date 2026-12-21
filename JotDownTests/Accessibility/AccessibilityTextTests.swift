@@ -20,14 +20,22 @@ final class AccessibilityTextTests: XCTestCase {
     }
 
     func testPlainKeysAndPunctuationStayAsTheyAre() {
-        XCTAssertEqual(AccessibilityText.spoken(shortcutSymbols: "⌘,"), "Command ,")
-        XCTAssertEqual(AccessibilityText.spoken(shortcutSymbols: "F5"), "F 5")
+        XCTAssertEqual(AccessibilityText.spoken(shortcutSymbols: "⌘,"), "Command Comma")
+        XCTAssertEqual(AccessibilityText.spoken(shortcutSymbols: "⌘/"), "Command Slash")
+        XCTAssertEqual(AccessibilityText.spoken(shortcutSymbols: "F5"), "F5")
+        XCTAssertEqual(AccessibilityText.spoken(shortcutSymbols: "⌘F12"), "Command F12")
+        XCTAssertEqual(AccessibilityText.spoken(shortcutSymbols: "⌥Space"), "Option Space")
         XCTAssertEqual(AccessibilityText.spoken(shortcutSymbols: ""), "")
     }
 
     func testAShortcutIsSpokenFromItsKeys() {
         let shortcut = KeyboardShortcuts.Shortcut(.j, modifiers: [.command, .option])
         XCTAssertEqual(AccessibilityText.spoken(shortcut: shortcut), "Option Command J")
+    }
+
+    func testAKeyNamedByAWordIsNotSpelledOut() {
+        XCTAssertEqual(AccessibilityText.spoken(shortcut: .init(.space, modifiers: [.option])), "Option Space")
+        XCTAssertEqual(AccessibilityText.spoken(shortcut: .init(.f12, modifiers: [.command])), "Command F12")
     }
 
     func testNoShortcutIsSpokenAsNone() {

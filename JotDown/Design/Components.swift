@@ -4,7 +4,6 @@
 //
 
 import SwiftUI
-import KeyboardShortcuts
 
 // MARK: - Buttons
 /// The yellow Send button
@@ -173,26 +172,6 @@ struct StatusBadge: View {
         case .neutral: Theme.secondaryText
         case .warning: Theme.statusOrange
         }
-    }
-}
-
-/// A shortcut drawn as separate keys
-struct KeyCaps: View {
-    let shortcut: KeyboardShortcuts.Shortcut?
-
-    var body: some View {
-        HStack(spacing: 3) {
-            ForEach(Array((shortcut?.description ?? "").enumerated()), id: \.offset) { _, character in
-                Text(String(character))
-                    .font(.system(size: 12, weight: .semibold))
-                    .frame(minWidth: 24, minHeight: 24)
-                    .padding(.horizontal, 2)
-                    .background(Theme.controlFill, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(AccessibilityText.spoken(shortcut: shortcut))
     }
 }
 

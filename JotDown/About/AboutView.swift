@@ -48,9 +48,9 @@ struct AboutView: View {
             .background(Theme.groupFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             
             SettingsGroup {
-                linkRow("Website", systemImage: "network", url: "https://jotdown.rishisingh.in")
-                linkRow("Contact Us", systemImage: "text.bubble", url: "mailto:email@rishisingh.in")
-                linkRow("Privacy Policy", systemImage: "bolt.shield.fill", url: "https://jotdown.rishisingh.in/privacy-policy.html", showsDivider: false)
+                linkRow("Website", systemImage: "network", url: AppLinks.website.absoluteString)
+                linkRow("Contact Us", systemImage: "text.bubble", url: "mailto:\(AppLinks.email)")
+                linkRow("Privacy Policy", systemImage: "bolt.shield.fill", url: AppLinks.privacyPolicy.absoluteString, showsDivider: false)
             }
         }
         .confirmationDialog("Open Link?", isPresented: $showLinkOpenConfirmation, actions: {
