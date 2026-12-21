@@ -20,6 +20,9 @@ final class NoteEditorModel: ObservableObject {
     private let resetDelay: Duration
     private let pasteboard: NSPasteboard
     private let open: @MainActor (URL) -> Void
+    private let announcer: any Announcing
+    /// Whether a banner can be seen, and so take the VoiceOver focus. Set by the app
+    var isEditorVisible: @MainActor () -> Bool = { true }
     /// Opens the settings where `Recovery.focus` can be fixed. Set by the app, which owns the windows
     var openDestinationSettings: @MainActor (_ focus: String?) -> Void = { _ in }
     private var resetTask: Task<Void, Never>?
@@ -31,13 +34,15 @@ final class NoteEditorModel: ObservableObject {
         destinations: DestinationRegistry,
         resetDelay: Duration = .seconds(2),
         pasteboard: NSPasteboard = .general,
-        open: @escaping @MainActor (URL) -> Void = { NSWorkspace.shared.open($0) }
+        open: @escaping @MainActor (URL) -> Void = { NSWorkspace.shared.open($0) },
+        announcer: any Announcing = SystemAnnouncer()
     ) {
         self.settings = settings
         self.destinations = destinations
         self.resetDelay = resetDelay
         self.pasteboard = pasteboard
         self.open = open
+        self.announcer = announcer
 
         // What the settings change about a destination, such as how it sends, shows in the pill too
         destinationChanges = destinations.destinations.map { destination in
@@ -78,14 +83,14 @@ final class NoteEditorModel: ObservableObject {
 
     /// Says what is missing in the status bar and above it, with a button to the settings which fix it
     private func askToFix(_ recovery: Recovery) {
-        show(.attention(recovery.statusText), autoReset: false)
-        banner = EditorBanner(
+        show(.attention(recovery.statusText), autoReset: false, announce: false)
+        present(EditorBanner(
             kind: .warning,
             title: recovery.title,
             detail: recovery.message,
             actionTitle: "Open Settings",
             action: { [weak self] in self?.openDestinationSettings(recovery.focus) }
-        )
+        ), spokenPrefix: recovery.statusText)
     }
 
     // MARK: - Saving
@@ -109,6 +114,7 @@ final class NoteEditorModel: ObservableObject {
         resetTask?.cancel()
         resetTask = nil
         status = .saving(destination: destination.name)
+        announcer.announce(status.text)
 
         do {
             let receipt = try await destination.save(Note(text: content, monospaced: settings.monospaced))
@@ -126,25 +132,25 @@ final class NoteEditorModel: ObservableObject {
             askToFix(recovery)
         } catch DestinationError.timedOut {
             isSaving = false
-            show(.timedOut, autoReset: false)
-            banner = EditorBanner(
+            show(.timedOut, autoReset: false, announce: false)
+            present(EditorBanner(
                 kind: .error,
                 title: "\(destination.name) took too long",
                 detail: "Check \(destination.name) before retrying.",
                 actionTitle: "Open \(destination.name)",
                 action: { [weak self] in self?.openApp(of: destination) }
-            )
+            ), spokenPrefix: StatusMessage.timedOut.text)
         } catch {
             isSaving = false
             print("Save failed: \(error)")
-            show(.saveFailed, autoReset: false)
-            banner = EditorBanner(
+            show(.saveFailed, autoReset: false, announce: false)
+            present(EditorBanner(
                 kind: .error,
                 title: "Couldn't save to \(destination.name)",
                 detail: "Your draft is safe and still here.",
                 actionTitle: "Try Again",
                 action: { [weak self] in Task { await self?.save() } }
-            )
+            ), spokenPrefix: StatusMessage.saveFailed.text)
         }
     }
 
@@ -171,12 +177,13 @@ final class NoteEditorModel: ObservableObject {
         guard !isBlank(settings.noteText) else { return }
         pasteboard.clearContents()
         pasteboard.setString(settings.noteText, forType: .string)
+        announcer.announce(AccessibilityText.copied)
     }
 
     /// Asks inline, because an alert would close the popover
     func requestClearDraft() {
         guard !isSaving, !isBlank(settings.noteText) else { return }
-        banner = EditorBanner(
+        present(EditorBanner(
             kind: .confirm,
             title: "Clear this draft?",
             detail: "This can't be undone.",
@@ -184,7 +191,7 @@ final class NoteEditorModel: ObservableObject {
             action: { [weak self] in self?.clearDraft() },
             secondaryTitle: "Cancel",
             secondaryAction: { [weak self] in self?.dismissBanner() }
-        )
+        ))
     }
 
     func clearDraft() {
@@ -195,16 +202,32 @@ final class NoteEditorModel: ObservableObject {
         textAfterSave = nil
         settings.noteText = ""
         status = .readyToWrite
+        announcer.announce(AccessibilityText.draftCleared)
     }
 
     func dismissBanner() {
         banner = nil
     }
 
-    private func show(_ message: StatusMessage, autoReset: Bool = true) {
+    /// The editor was shown again: a banner which appeared while it was hidden has not been read
+    func repeatBanner() {
+        banner?.id = UUID()
+    }
+
+    /// Shows a banner. It takes the VoiceOver focus and reads itself, so it is only announced when
+    /// there is no editor on screen for it to do that in
+    private func present(_ banner: EditorBanner, spokenPrefix: String? = nil) {
+        var banner = banner
+        banner.spokenPrefix = spokenPrefix
+        self.banner = banner
+        if !isEditorVisible() { announcer.announce(AccessibilityText.spoken(banner: banner)) }
+    }
+
+    private func show(_ message: StatusMessage, autoReset: Bool = true, announce: Bool = true) {
         resetTask?.cancel()
         resetTask = nil
         status = message
+        if announce, let spoken = message.announcement { announcer.announce(spoken) }
         guard autoReset else { return }
         resetTask = Task { [weak self, resetDelay] in
             try? await Task.sleep(for: resetDelay)

@@ -83,6 +83,17 @@ final class AutomationAccess: ObservableObject {
         }
     }
 
+    /// Like `check()`, for one permission and without looking for the shortcut
+    func check(_ target: AutomationTarget) async {
+        guard !isChecking, !isRequesting else { return }
+        isChecking = true
+        defer { isChecking = false }
+
+        let status = await checker.check(bundleID: target.bundleID)
+        live[target] = status
+        settings.record(status, for: target, afterCheck: true)
+    }
+
     /// Starts the app if needed and lets macOS ask the user
     func request(_ target: AutomationTarget) async {
         guard !requesting.contains(target), !isChecking else { return }

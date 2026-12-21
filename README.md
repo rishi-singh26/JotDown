@@ -32,6 +32,12 @@ A menu bar app for macOS that saves quick notes to Apple Notes.
 | Open Settings | ⌘, |
 | Quit | ⌘Q |
 
+## Using JotDown with VoiceOver
+
+JotDown has no Dock icon. With VoiceOver on, press VO+M to reach the menu bar and choose the JotDown item, or use the popup shortcut above. VoiceOver moves to the note when the popup opens. ⌘S sends the note, and the result is spoken: "Saved to …", or what went wrong. Copying and clearing the draft are spoken too.
+
+The welcome guide sets JotDown up in four steps and works with VoiceOver. Open it again from the Help menu (shown while a JotDown window is open) or from More actions in the popup.
+
 ## Saving to Apple Notes
 
 Notes are saved to a folder named **JotDown**. The first time you save, macOS asks you to let JotDown control Notes. If you declined, allow it in **System Settings → Privacy & Security → Automation**.

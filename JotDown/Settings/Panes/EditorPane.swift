@@ -28,17 +28,21 @@ struct EditorPane: View {
         SettingsGroup(title: "Editor") {
             SettingsRow(title: "Text size") {
                 HStack(spacing: 10) {
-                    Text("A").font(.system(size: 11))
+                    Text("A").font(.system(size: 11)).accessibilityHidden(true)
                     Slider(value: $settings.fontSize, in: Self.fontRange, step: Self.fontStep)
                         .frame(width: 180)
                         .accessibilityLabel("Text size")
-                    Text("A").font(.system(size: 16))
+                        .accessibilityValue(AccessibilityText.sliderValue(points: settings.fontSize))
+                    Text("A").font(.system(size: 16)).accessibilityHidden(true)
                     Text("\(Int(settings.fontSize))")
                         .font(.system(size: 13))
                         .monospacedDigit()
                         .frame(width: 22, alignment: .trailing)
+                        .accessibilityHidden(true)
+                    // The slider already adjusts with the arrow keys; a second control would only repeat it
                     Stepper("Text size", value: $settings.fontSize, in: Self.fontRange, step: Self.fontStep)
                         .labelsHidden()
+                        .accessibilityHidden(true)
                 }
             }
             SettingsRow(title: "Font") {

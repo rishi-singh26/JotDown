@@ -30,5 +30,7 @@ struct StatusBar: View {
         .padding(.horizontal, horizontalPadding)
         .frame(height: 34)
         .overlay(alignment: .top) { Rectangle().fill(Theme.separator).frame(height: 1) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(AccessibilityText.statusSummary(status: status.text, count: NoteEditorModel.countSummary(of: text)))
     }
 }

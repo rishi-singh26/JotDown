@@ -13,9 +13,15 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     private var dismisser: PopoverDismisser?
     /// The size the user chose, asked for each time the popover opens
     private let chosenSize: () -> CGSize
+    private let onShow: () -> Void
 
-    init(content: NSViewController, size: @escaping () -> CGSize = { PopupSize.standard.size }) {
+    init(
+        content: NSViewController,
+        size: @escaping () -> CGSize = { PopupSize.standard.size },
+        onShow: @escaping () -> Void = {}
+    ) {
         chosenSize = size
+        self.onShow = onShow
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         popover = NSPopover()
         super.init()
@@ -25,9 +31,12 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         popover.animates = true
         popover.delegate = self
         popover.contentViewController = content
+        content.view.setAccessibilityLabel(AccessibilityText.popupOpened)
 
         if let button = statusItem.button {
             button.image = NSImage(systemSymbolName: "note.text", accessibilityDescription: AppConstants.appName)
+            button.setAccessibilityLabel(AccessibilityText.statusItemLabel)
+            button.setAccessibilityHelp(AccessibilityText.statusItemHelp)
             button.action = #selector(togglePopover)
             button.target = self
         }
@@ -69,6 +78,8 @@ extension StatusItemController {
     func popoverDidShow(_ notification: Notification) {
         dismisser = PopoverDismisser { [weak self] in self?.popover.close() }
         dismisser?.start()
+        NoteNSTextView.focusEditor(in: popover.contentViewController?.view.window)
+        onShow()
     }
 
     func popoverDidClose(_ notification: Notification) {

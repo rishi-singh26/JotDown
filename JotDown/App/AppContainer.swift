@@ -11,6 +11,7 @@ final class AppContainer {
     let settings: SettingsStore
     let destinations: DestinationRegistry
     let appleNotesSettings: AppleNotesSettings
+    let appleNotes: AppleNotesDestination
     let settingsNavigator = SettingsNavigator()
     let editor: NoteEditorModel
     let updater = UpdaterService()
@@ -19,7 +20,7 @@ final class AppContainer {
         settings = SettingsStore(defaults: defaults)
 
         appleNotesSettings = AppleNotesSettings(defaults: defaults)
-        let appleNotes = AppleNotesDestination(settings: appleNotesSettings, runner: runner)
+        appleNotes = AppleNotesDestination(settings: appleNotesSettings, runner: runner)
         destinations = DestinationRegistry([appleNotes], settings: settings)
 
         editor = NoteEditorModel(settings: settings, destinations: destinations)

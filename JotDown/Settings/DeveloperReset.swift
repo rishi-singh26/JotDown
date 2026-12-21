@@ -30,7 +30,7 @@ struct DeveloperReset {
         /// What the user defaults hold for it
         var keys: [String] {
             switch self {
-            case .welcome: [AppConstants.Keys.onboardingCompleted]
+            case .welcome: [AppConstants.Keys.onboardingCompleted, AppConstants.Keys.onboardingStarted]
             case .shortcut: [AppConstants.Keys.shortcutVerified, AppConstants.Keys.useShortcutToSave]
             case .permissions: [AppConstants.Keys.notesPermission, AppConstants.Keys.shortcutsPermission]
             case .destination: [AppConstants.Keys.defaultDestination]

@@ -13,7 +13,7 @@ enum MainMenuBuilder {
         let mainMenu = NSMenu()
 
         // App menu
-        let appMenu = addSubmenu(to: mainMenu, title: "")
+        let appMenu = addSubmenu(to: mainMenu, title: AppConstants.appName)
         let aboutItem = NSMenuItem(title: "About \(AppConstants.appName)", action: #selector(AppDelegate.openAboutWindow), keyEquivalent: "")
         aboutItem.target = delegate
         appMenu.addItem(aboutItem)
@@ -21,7 +21,7 @@ enum MainMenuBuilder {
         updatesItem.target = delegate
         appMenu.addItem(updatesItem)
         appMenu.addItem(NSMenuItem.separator())
-        let settingsItem = NSMenuItem(title: "Preferences", action: #selector(AppDelegate.openSettingsWindow), keyEquivalent: ",")
+        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(AppDelegate.openSettingsWindow), keyEquivalent: ",")
         settingsItem.target = delegate
         appMenu.addItem(settingsItem)
         appMenu.addItem(NSMenuItem.separator())
@@ -50,6 +50,11 @@ enum MainMenuBuilder {
         editMenu.addItem(clearDraftItem)
 
         // Window menu
+        let noteMenu = addSubmenu(to: mainMenu, title: "Note")
+        let sendItem = NSMenuItem(title: "Send Note", action: #selector(AppDelegate.sendNote), keyEquivalent: "s")
+        sendItem.target = delegate
+        noteMenu.addItem(sendItem)
+
         let windowMenu = addSubmenu(to: mainMenu, title: "Window")
         windowMenu.addItem(NSMenuItem(title: "Minimize", action: #selector(NSWindow.miniaturize(_:)), keyEquivalent: "m"))
         windowMenu.addItem(NSMenuItem(title: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
@@ -62,6 +67,21 @@ enum MainMenuBuilder {
         let pinItem = NSMenuItem(title: "Pin/Unpin JotDown Window to Top", action: #selector(AppDelegate.togglePinToTop), keyEquivalent: "p")
         pinItem.target = delegate
         windowMenu.addItem(pinItem)
+
+        // Help menu. macOS adds the field which searches all menus
+        let helpMenu = addSubmenu(to: mainMenu, title: "Help")
+        func addHelpItem(_ title: String, _ action: Selector) {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            item.target = delegate
+            helpMenu.addItem(item)
+        }
+        addHelpItem(AccessibilityText.EditorMenu.welcomeGuide, #selector(AppDelegate.openWelcomeWindow))
+        helpMenu.addItem(NSMenuItem.separator())
+        addHelpItem("\(AppConstants.appName) Website", #selector(AppDelegate.openWebsite))
+        addHelpItem("Privacy Policy", #selector(AppDelegate.openPrivacyPolicy))
+        helpMenu.addItem(NSMenuItem.separator())
+        addHelpItem("Report an Issue…", #selector(AppDelegate.reportIssue))
+        NSApp.helpMenu = helpMenu
 
         // Tell NSApp to manage this as the window menu (enables automatic window list)
         NSApp.windowsMenu = windowMenu

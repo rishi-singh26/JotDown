@@ -4,7 +4,6 @@
 //
 
 import SwiftUI
-import KeyboardShortcuts
 
 // MARK: - Buttons
 /// The yellow Send button
@@ -12,12 +11,14 @@ struct SendButton: View {
     enum Phase { case idle, sending, sent }
 
     let phase: Phase
-    /// Looks dimmed when there is nothing to send. Still pressable, so the editor can say so
+    /// Disabled when there is nothing to send or a send is under way. ⌘S belongs to the Note menu, which
+    /// stays live so the editor can still say "Nothing to save"
     let isEnabled: Bool
     let action: () -> Void
 
     /// As tall as the destination pill beside it
     static let height: CGFloat = 32
+    static let shortcutSymbols = "⌘S"
 
     var body: some View {
         Button(action: action) {
@@ -26,7 +27,8 @@ struct SendButton: View {
                 case .idle:
                     Image(systemName: "arrow.up").font(.system(size: 12, weight: .bold))
                     Text("Send")
-                    Text("⌘S")
+                    Text(Self.shortcutSymbols)
+                        .accessibilityHidden(true)
                         .font(.system(size: 11, weight: .semibold))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 3)
@@ -49,9 +51,19 @@ struct SendButton: View {
         .buttonBorderShape(.capsule)
         .prominentGlassButtonStyle()
         .frame(height: Self.height)
-        .opacity(isEnabled || phase != .idle ? 1 : 0.45)
-        .keyboardShortcut("s", modifiers: .command)
-        .accessibilityLabel(phase == .idle ? "Send" : phase == .sending ? "Sending" : "Sent")
+        .disabled(!isEnabled)
+        .accessibilityLabel(Self.accessibilityLabel(for: phase))
+        .accessibilityHint(phase == .idle ? AccessibilityText.shortcutHint(Self.shortcutSymbols) : "")
+    }
+}
+
+extension SendButton {
+    static func accessibilityLabel(for phase: Phase) -> String {
+        switch phase {
+        case .idle: "Send"
+        case .sending: "Sending"
+        case .sent: "Sent"
+        }
     }
 }
 
@@ -74,7 +86,8 @@ struct PillButtonStyle: ButtonStyle {
 struct IconPillButton: View {
     let systemImage: String
     let label: String
-    var isOn = false
+    /// nil for a plain button, the state for one which switches something on and off
+    var isOn: Bool?
     let action: () -> Void
 
     var body: some View {
@@ -82,19 +95,20 @@ struct IconPillButton: View {
             Image(systemName: systemImage)
                 .font(.system(size: 14, weight: .medium))
                 .frame(width: 26, height: 26)
-                .background(isOn ? Theme.yellow.opacity(0.3) : .clear, in: Circle())
+                .background(isOn == true ? Theme.yellow.opacity(0.3) : .clear, in: Circle())
                 .frame(width: 30, height: 30)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
         .help(label)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityValue(isOn.map { AccessibilityText.pinValue(isPinned: $0) } ?? "")
     }
 }
 
 // MARK: - Controls
-/// Two or more choices in a capsule
+/// Two or more choices in a capsule. VoiceOver sees a labelled group of buttons, each one named with the
+/// setting it belongs to, so the control is found and understood even when the group itself is skipped
 struct SegmentedPill<Value: Hashable>: View {
     let label: String
     @Binding var selection: Value
@@ -115,6 +129,7 @@ struct SegmentedPill<Value: Hashable>: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(Self.accessibilityLabel(setting: label, option: option.title))
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
@@ -122,6 +137,11 @@ struct SegmentedPill<Value: Hashable>: View {
         .background(Color.primary.opacity(0.06), in: Capsule())
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
+    }
+
+    /// "Popup background, Solid": the setting first, so one button alone says what it changes
+    static func accessibilityLabel(setting: String, option: String) -> String {
+        "\(setting), \(option)"
     }
 }
 
@@ -142,6 +162,8 @@ struct StatusBadge: View {
         .frame(height: 22)
         .background(color.opacity(0.16), in: Capsule())
         .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
     }
 
     private var color: Color {
@@ -150,26 +172,6 @@ struct StatusBadge: View {
         case .neutral: Theme.secondaryText
         case .warning: Theme.statusOrange
         }
-    }
-}
-
-/// A shortcut drawn as separate keys
-struct KeyCaps: View {
-    let shortcut: KeyboardShortcuts.Shortcut?
-
-    var body: some View {
-        HStack(spacing: 3) {
-            ForEach(Array((shortcut?.description ?? "").enumerated()), id: \.offset) { _, character in
-                Text(String(character))
-                    .font(.system(size: 12, weight: .semibold))
-                    .frame(minWidth: 24, minHeight: 24)
-                    .padding(.horizontal, 2)
-                    .background(Theme.controlFill, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(shortcut?.description ?? "None")
     }
 }
 
@@ -224,14 +226,17 @@ struct SettingsRow<Trailing: View>: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.system(size: 13))
                     if let detail {
+                        // Said as the hint of the control it explains, not as a stop of its own
                         Text(detail)
                             .font(.system(size: 11.5))
                             .foregroundStyle(Theme.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityHidden(true)
                     }
                 }
                 Spacer(minLength: 8)
                 trailing
+                    .accessibilityHint(detail ?? "")
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)

@@ -106,6 +106,10 @@ struct SettingsRootView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+        .onChange(of: navigator.pane) { _, pane in
+            // Choosing a page changes nothing VoiceOver is looking at, so say which one it is
+            if let pane { SystemAnnouncer().announce(AccessibilityText.settingsPane(pane.rawValue)) }
+        }
         // Pages scroll under the title bar, which needs the system's toolbar background to stay readable
         .toolbarBackground(.visible, for: .windowToolbar)
         // The system's own toggle does not show in this window (the title bar is not a full toolbar), so ours stands in for it.

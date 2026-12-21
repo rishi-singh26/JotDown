@@ -8,6 +8,7 @@ final class NoteEditorModelTests: XCTestCase {
     private var runner: FakeScriptRunner!
     private var model: NoteEditorModel!
     private var opened: [URL] = []
+    private let announcer = FakeAnnouncer()
     private var settingsOpened: [String?] = []
     private let pasteboard = NSPasteboard(name: NSPasteboard.Name("JotDownTests.\(UUID().uuidString)"))
 
@@ -34,10 +35,112 @@ final class NoteEditorModelTests: XCTestCase {
             ),
             resetDelay: resetDelay,
             pasteboard: pasteboard,
-            open: { [unowned self] url in opened.append(url) }
+            open: { [unowned self] url in opened.append(url) },
+            announcer: announcer
         )
         model.openDestinationSettings = { [unowned self] focus in settingsOpened.append(focus) }
         return model
+    }
+
+    // MARK: - Spoken to VoiceOver
+    func testASuccessfulSaveSpeaksTheProgressAndTheResultInFull() async {
+        settings.noteText = "hello"
+        await model.save()
+        XCTAssertEqual(announcer.spoken, ["Sending to Notes…", "Saved to Notes › JotDown"])
+    }
+
+    func testASaveWithAWarningSpeaksTheWarning() async {
+        let fake = FakeDestination()
+        fake.result = .success(SaveReceipt(warning: "Saved with AppleScript instead"))
+        model = makeModel(resetDelay: .seconds(60), destination: fake)
+        settings.noteText = "hello"
+        await model.save()
+        XCTAssertEqual(announcer.spoken.last, "Saved with AppleScript instead")
+    }
+
+    func testABlankNoteSpeaksThatThereIsNothingToSave() async {
+        settings.noteText = " \n"
+        await model.save()
+        XCTAssertEqual(announcer.spoken, ["Nothing to save"])
+    }
+
+    func testAFailureIsLeftToTheBannerToSpeak() async {
+        runner.handler = { _ in throw ScriptError.failed("boom") }
+        settings.noteText = "keep"
+        await model.save()
+        XCTAssertEqual(announcer.spoken, ["Sending to Notes…"], "The banner takes the focus and reads itself")
+        let banner = try? XCTUnwrap(model.banner)
+        XCTAssertEqual(banner.map(AccessibilityText.spoken(banner:)), "Save failed. Couldn't save to Notes. Your draft is safe and still here.")
+    }
+
+    func testATimeoutIsLeftToTheBannerToSpeak() async {
+        let fake = FakeDestination()
+        fake.result = .failure(DestinationError.timedOut)
+        model = makeModel(resetDelay: .seconds(60), destination: fake)
+        settings.noteText = "keep"
+        await model.save()
+        XCTAssertEqual(announcer.spoken, ["Sending to Fake…"])
+        XCTAssertTrue(model.banner.map(AccessibilityText.spoken(banner:))?.hasPrefix("Timed out. Fake took too long.") == true)
+    }
+
+    func testAMissingPermissionIsLeftToTheBannerToSpeak() async {
+        runner.handler = { _ in throw ScriptError.permissionDenied }
+        let recovery = AppleNotesDestination.permissionRecovery(for: .notes)
+        settings.noteText = "keep"
+        await model.save()
+        XCTAssertEqual(announcer.spoken, ["Sending to Notes…"])
+        XCTAssertTrue(model.banner.map(AccessibilityText.spoken(banner:))?.hasPrefix("\(recovery.statusText). \(recovery.title)") == true)
+    }
+
+    func testCopyingIsSpoken() {
+        settings.noteText = "copy me"
+        model.copyNote()
+        XCTAssertEqual(announcer.spoken, ["Note copied"])
+    }
+
+    func testCopyingABlankNoteSaysNothing() {
+        settings.noteText = " "
+        model.copyNote()
+        XCTAssertTrue(announcer.spoken.isEmpty)
+    }
+
+    func testAskingToClearLeavesTheQuestionToTheBanner() {
+        settings.noteText = "draft"
+        model.requestClearDraft()
+        XCTAssertTrue(announcer.spoken.isEmpty)
+        XCTAssertEqual(model.banner.map(AccessibilityText.spoken(banner:)), "Clear this draft?. This can't be undone.")
+    }
+
+    func testClearingIsSpoken() {
+        settings.noteText = "draft"
+        model.requestClearDraft()
+        announcer.reset()
+        model.banner?.action()
+        XCTAssertEqual(announcer.spoken, ["Draft cleared"])
+    }
+
+    func testCancellingTheClearSaysNothing() {
+        settings.noteText = "draft"
+        model.requestClearDraft()
+        announcer.reset()
+        model.banner?.secondaryAction?()
+        XCTAssertTrue(announcer.spoken.isEmpty)
+    }
+
+    func testTypingSaysNothing() {
+        model.textDidChange(to: "a")
+        model.textDidChange(to: "ab")
+        model.textDidChange(to: "")
+        XCTAssertTrue(announcer.spoken.isEmpty)
+    }
+
+    func testTheStatusGoingBackToIdleSaysNothingMore() async throws {
+        model = makeModel(resetDelay: .milliseconds(20))
+        settings.noteText = "hello"
+        await model.save()
+        let count = announcer.spoken.count
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(announcer.spoken.count, count)
     }
 
     func testBlankNoteIsNotSaved() async {
@@ -337,6 +440,35 @@ final class NoteEditorModelTests: XCTestCase {
         XCTAssertEqual(NoteEditorModel.remainingText(afterSaving: "ab", from: "abcd"), "cd")
         XCTAssertEqual(NoteEditorModel.remainingText(afterSaving: "ab", from: "xab"), "xab")
     }
+
+    // MARK: - A hidden editor
+    func testAFailureIsAnnouncedWhenNoEditorIsOnScreen() async {
+        let fake = FakeDestination()
+        for error in [DestinationError.failed("x"), .timedOut, .actionRequired(AppleNotesDestination.installRecovery)] {
+            fake.result = .failure(error)
+            model = makeModel(resetDelay: .seconds(60), destination: fake)
+            model.isEditorVisible = { false }
+            settings.noteText = "keep"
+
+            await model.save()
+
+            XCTAssertEqual(announcer.spoken.last, model.banner.map(AccessibilityText.spoken(banner:)))
+        }
+    }
+
+    func testShowingTheEditorAgainRepeatsTheBanner() async {
+        let fake = FakeDestination()
+        fake.result = .failure(DestinationError.failed("x"))
+        model = makeModel(resetDelay: .seconds(60), destination: fake)
+        settings.noteText = "keep"
+        await model.save()
+        let first = model.banner?.id
+
+        model.repeatBanner()
+
+        XCTAssertNotNil(model.banner)
+        XCTAssertNotEqual(model.banner?.id, first)
+    }
 }
 
 
@@ -347,6 +479,7 @@ final class NoteEditorModelMethodTests: XCTestCase {
     private var destination: FakeMethodDestination!
     private var model: NoteEditorModel!
     private var settingsOpened: [String?] = []
+    private let announcer = FakeAnnouncer()
 
     private let recovery = Recovery(title: "Fix it", message: "Explained", statusText: "Fix it in Settings", focus: "row")
 
@@ -358,13 +491,25 @@ final class NoteEditorModelMethodTests: XCTestCase {
             settings: store.settings,
             destinations: DestinationRegistry([destination], settings: store.settings),
             resetDelay: .seconds(60),
-            pasteboard: NSPasteboard(name: NSPasteboard.Name("JotDownTests.\(UUID().uuidString)"))
+            pasteboard: NSPasteboard(name: NSPasteboard.Name("JotDownTests.\(UUID().uuidString)")),
+            announcer: announcer
         )
         model.openDestinationSettings = { [unowned self] focus in settingsOpened.append(focus) }
     }
 
     override func tearDown() async throws {
         store.remove()
+    }
+
+    func testAMethodWhichCannotBeUsedSpeaksWhatToFix() {
+        destination.blocked["second"] = recovery
+        model.selectSaveMethod(id: "second")
+        XCTAssertEqual(announcer.spoken, ["Fix it in Settings"])
+    }
+
+    func testAMethodWhichCanBeUsedSaysNothing() {
+        model.selectSaveMethod(id: "second")
+        XCTAssertTrue(announcer.spoken.isEmpty)
     }
 
     func testTheMethodsComeFromTheDestination() {
@@ -652,4 +797,3 @@ final class NoteEditorModelFollowsSettingsTests: XCTestCase {
         bothObservation.cancel()
     }
 }
-

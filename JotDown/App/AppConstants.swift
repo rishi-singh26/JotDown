@@ -30,5 +30,6 @@ class AppConstants {
         static let shortcutsPermission = "shortcutsPermission"
         static let defaultDestination = "defaultDestination"
         static let onboardingCompleted = "hasCompletedOnboarding"
+        static let onboardingStarted = "hasStartedOnboarding"
     }
 }

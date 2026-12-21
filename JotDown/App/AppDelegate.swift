@@ -10,7 +10,7 @@ import SwiftUI
 
 @main
 @MainActor
-class AppDelegate: NSObject, NSApplicationDelegate {
+class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     static func main() {
         let app = NSApplication.shared
         let delegate = AppDelegate()
@@ -25,6 +25,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var editor: NoteEditorModel { container.editor }
     var settings: SettingsStore { container.settings }
     private let presenter = WindowPresenter()
+    var helpActions = HelpActions()
     
     private var statusItemController: StatusItemController?
     private(set) var settingsWindowController: SettingsWindowController?
@@ -41,10 +42,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // The status item and popover must exist before a hotkey can use them
         statusItemController = StatusItemController(
             content: NSHostingController(rootView: makeEditorView(isWindow: false, pin: PinState())),
-            size: { [weak self] in self?.container.settings.popupSize.size ?? PopupSize.standard.size }
+            size: { [weak self] in self?.container.settings.popupSize.size ?? PopupSize.standard.size },
+            onShow: { [weak self] in self?.container.editor.repeatBanner() }
         )
         
         container.editor.openDestinationSettings = { [weak self] focus in self?.showDestinationSettings(focus: focus) }
+
+        container.editor.isEditorVisible = { [weak self] in
+            self?.statusItemController?.popover.isShown == true || (NSApp.isActive && Self.isEditor(NSApp.keyWindow))
+        }
 
         MainMenuBuilder.install(for: self)
         HotKeys.register(
@@ -73,6 +79,24 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         container.editor.copyNote()
     }
 
+    /// ⌘S. Works on an empty note too, where the editor says there is nothing to send
+    @objc func sendNote() {
+        // Text still being composed (input method) belongs to the note
+        NSApp.sendAction(#selector(NoteNSTextView.commitComposition), to: nil, from: nil)
+        let editor = container.editor
+        Task { await editor.save() }
+    }
+
+    /// ⌘S belongs to the editor: with Settings, About or Welcome in front it must not send the draft
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        guard menuItem.action == #selector(sendNote) else { return true }
+        return Self.isEditor(NSApp.keyWindow)
+    }
+
+    static func isEditor(_ window: NSWindow?) -> Bool {
+        window?.contentView?.firstDescendant(ofType: NoteNSTextView.self) != nil
+    }
+
     @objc func clearDraft() {
         container.editor.requestClearDraft()
     }
@@ -95,6 +119,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 togglePin: { [weak self] in self?.togglePinToTop() },
                 openSettings: { [weak self] in self?.openSettingsWindow() },
                 openAbout: { [weak self] in self?.openAboutWindow() },
+                openWelcome: { [weak self] in
+                    self?.openWelcomeWindow()
+                    self?.statusItemController?.closePopover()
+                },
                 checkForUpdates: { [weak self] in self?.checkForUpdates() },
                 quit: { [weak self] in self?.quitApp() }
             ),
@@ -185,17 +213,44 @@ extension AppDelegate {
 
 // MARK: - Welcome Window
 extension AppDelegate {
-    func openWelcomeWindow() {
+    @objc func openWelcomeWindow() {
         if welcomeWindowController == nil {
-            welcomeWindowController = WelcomeWindowController(settings: container.appleNotesSettings, onClose: { [weak self] in self?.welcomeWindowDidClose() })
+            welcomeWindowController = WelcomeWindowController(
+                model: WelcomeModel(destination: container.appleNotes),
+                onFinish: { [weak self] in self?.welcomeDidFinish() },
+                onClose: { [weak self] in self?.welcomeWindowDidClose() }
+            )
         }
         if let controller = welcomeWindowController { presenter.show(controller) }
     }
     
+    /// "Get Started" leaves the user in the editor. The popup opens a moment later: closing the last window
+    /// takes the app out of the Dock, which can activate another app and would close the popup again
+    private func welcomeDidFinish() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            self?.statusItemController?.showPopover()
+        }
+    }
+
     private func welcomeWindowDidClose() {
         // Closing it any way counts, so it is never shown twice
         OnboardingState(defaults: AppEnvironment.defaults).isCompleted = true
         welcomeWindowController = nil
+    }
+}
+
+// MARK: - Help
+extension AppDelegate {
+    @objc func openWebsite() {
+        helpActions.openWebsite()
+    }
+
+    @objc func openPrivacyPolicy() {
+        helpActions.openPrivacyPolicy()
+    }
+
+    @objc func reportIssue() {
+        helpActions.reportIssue()
     }
 }
 

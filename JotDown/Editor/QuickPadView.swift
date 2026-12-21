@@ -15,9 +15,12 @@ struct EditorActions {
     var togglePin: () -> Void = {}
     var openSettings: () -> Void = {}
     var openAbout: () -> Void = {}
+    var openWelcome: () -> Void = {}
     var checkForUpdates: () -> Void = {}
     var quit: () -> Void = {}
 }
+
+private typealias EditorMenuText = AccessibilityText.EditorMenu
 
 struct QuickPadView: View {
     @ObservedObject var settings: SettingsStore
@@ -87,6 +90,10 @@ struct QuickPadView: View {
         }
         .background(background)
         .animation(.easeOut(duration: 0.15), value: model.banner?.id)
+        .onChange(of: model.banner?.id) { old, new in
+            // The banner's button had the VoiceOver cursor; without a new home it is lost
+            if old != nil, new == nil { NoteNSTextView.focusEditor(in: NSApp.keyWindow) }
+        }
         .frame(minWidth: CGFloat(AppConstants.minWidth), minHeight: CGFloat(AppConstants.minHeight))
         .ignoresSafeArea(.container, edges: isWindow ? .top : [])
     }
@@ -171,7 +178,8 @@ struct QuickPadView: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
-        .accessibilityLabel("Destination: \(model.destinationLocation)" + (model.currentMethodTitle.map { ", sending with \($0)" } ?? ""))
+        .accessibilityLabel("Destination")
+        .accessibilityValue(AccessibilityText.destinationValue(location: model.destinationLocation, method: model.currentMethodTitle))
     }
 
     /// The keys belong to the main menu, which also works while a window has focus. Registering them
@@ -179,20 +187,26 @@ struct QuickPadView: View {
     private var moreMenu: some View {
         Menu {
             if isWindow {
-                Toggle("Keep on Top  ⌘P", isOn: Binding(get: { pin.isPinned }, set: { _ in actions.togglePin() }))
-                Button("Show Popup", action: actions.showPopup)
+                Toggle(EditorMenuText.keepOnTop, isOn: Binding(get: { pin.isPinned }, set: { _ in actions.togglePin() }))
+                    .accessibilityHint(AccessibilityText.shortcutHint(EditorMenuText.keepOnTopKeys))
+                Button(EditorMenuText.showPopup, action: actions.showPopup)
                 Divider()
             }
-            Button("Copy Note  ⇧⌘C", action: model.copyNote)
+            Button(EditorMenuText.copyNote, action: model.copyNote)
+                .accessibilityHint(AccessibilityText.shortcutHint(EditorMenuText.copyNoteKeys))
                 .disabled(isNoteEmpty)
-            Button("Clear Draft…  ⇧⌘⌫", action: model.requestClearDraft)
+            Button(EditorMenuText.clearDraft, action: model.requestClearDraft)
+                .accessibilityHint(AccessibilityText.shortcutHint(EditorMenuText.clearDraftKeys))
                 .disabled(isNoteEmpty || model.isSaving)
             Divider()
-            Button("Settings…  ⌘,", action: actions.openSettings)
+            Button(EditorMenuText.settings, action: actions.openSettings)
+                .accessibilityHint(AccessibilityText.shortcutHint(EditorMenuText.settingsKeys))
             Button("About \(AppConstants.appName)", action: actions.openAbout)
-            Button("Check for Updates…", action: actions.checkForUpdates)
+            Button(EditorMenuText.welcomeGuide, action: actions.openWelcome)
+            Button(EditorMenuText.checkForUpdates, action: actions.checkForUpdates)
             Divider()
-            Button("Quit \(AppConstants.appName)  ⌘Q", action: actions.quit)
+            Button("Quit \(AppConstants.appName)", action: actions.quit)
+                .accessibilityHint(AccessibilityText.shortcutHint(EditorMenuText.quitKeys))
         } label: {
             Image(systemName: "ellipsis")
                 .font(.system(size: 14, weight: .bold))
@@ -203,13 +217,13 @@ struct QuickPadView: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
-        .accessibilityLabel("More")
+        .accessibilityLabel(EditorMenuText.more)
     }
 
     // MARK: - Editor
     private func editor(topInset: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
-            NoteTextView(text: $settings.noteText, fontSize: settings.fontSize, monospaced: settings.monospaced, topInset: topInset)
+            NoteTextView(text: $settings.noteText, fontSize: settings.fontSize, monospaced: settings.monospaced, topInset: topInset, placeholder: placeholder)
             if settings.noteText.isEmpty {
                 Text(placeholder)
                     .font(.system(size: settings.fontSize))

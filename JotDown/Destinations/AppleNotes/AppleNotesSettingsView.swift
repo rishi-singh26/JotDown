@@ -125,6 +125,7 @@ struct AppleNotesSettingsView: View {
             .opacity(isEnabled ? 1 : 0.4)
             .padding(.top, 1)
             .accessibilityLabel(title)
+            .accessibilityHint(isEnabled ? "" : AccessibilityText.shortcutNotVerifiedHint)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
 
             VStack(alignment: .leading, spacing: 3) {
@@ -142,7 +143,8 @@ struct AppleNotesSettingsView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .needsAttention(needsAttention)
+        .accessibilityElement(children: .contain)
+        .needsAttention(needsAttention, label: title)
     }
 
 }
