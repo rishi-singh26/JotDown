@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<!--
+  JotDown website: privacy-policy.html
+  Exported from the "JotDown website refresh" design. Plain HTML, CSS and JavaScript, no build step.
+
+  Light and dark mode
+  - Every colour is a CSS custom property on .jd-root, which is the <html> element.
+  - data-theme="auto" follows the visitor's system appearance (prefers-color-scheme).
+    Set data-theme="light" or data-theme="dark" on <html> to force one mode.
+  - .jd-band marks the black sections; they set their own colours in both modes.
+  - .jd-ic-text and .jd-ic-onink recolour the dark SVG icons in dark mode.
+  - The accent colour is --accent on <html> (#ffcc00).
+
+  Assets come from the site's assets folder (./assets/). AppIcon.png is the 512 px app icon
+  (JotDown/Assets.xcassets/AppIcon.appiconset/JotDown-1.png in the app's repo).
+-->
+<html lang="en" class="jd-root" data-theme="auto" style="--accent: #ffcc00">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self'; media-src 'self'">
+    <title>Privacy policy · JotDown</title>
+    <meta name="description" content="How the JotDown app and website handle your data.">
+    <link rel="canonical" href="https://jotdown.rishisingh.in/privacy-policy.html">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://jotdown.rishisingh.in/privacy-policy.html">
+    <meta property="og:title" content="Privacy policy · JotDown">
+    <meta property="og:description" content="How the JotDown app and website handle your data.">
+    <meta property="og:image" content="https://jotdown.rishisingh.in/assets/WebOGPoster.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Privacy policy · JotDown">
+    <meta name="twitter:description" content="How the JotDown app and website handle your data.">
+    <meta name="twitter:image" content="https://jotdown.rishisingh.in/assets/WebOGPoster.png">
+    <link rel="icon" href="./assets/FavIcon.png" type="image/png">
+    <link rel="apple-touch-icon" href="./assets/AppIcon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+    body{margin:0;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+    *{box-sizing:border-box}
+    .jd-root{--accent:#ffcc00;--accent-ink:#2b2100;--accent-text:#8a6700;--hl:rgba(255,204,0,.85);--bg:#ffffff;--bg-alt:#f5f5f7;--tile:#f5f5f7;--tile-alt:#ffffff;--text:#1d1d1f;--muted:#6e6e73;--line:0,0,0;--link:#0066cc;--header-bg:rgba(255,255,255,.72);--shadow:rgba(0,0,0,.18);--band:#000000;--band-tile:#1c1c1e;color-scheme:light}
+    .jd-band{--text:#f5f5f7;--muted:#a1a1a6;--tile:#1c1c1e;--tile-alt:#1c1c1e;--line:255,255,255;--link:#2997ff;--accent-text:#ffcc00;--hl:rgba(255,204,0,.55);background-color:var(--band);color:var(--text)}
+    .jd-root[data-theme="dark"]{--accent-text:#ffcc00;--hl:rgba(255,204,0,.55);--bg:#000000;--bg-alt:#101012;--tile:#1c1c1e;--tile-alt:#1c1c1e;--text:#f5f5f7;--muted:#a1a1a6;--line:255,255,255;--link:#2997ff;--header-bg:rgba(0,0,0,.7);--shadow:rgba(0,0,0,.6);--band:#161617;--band-tile:#232325;color-scheme:dark}
+    .jd-root[data-theme="dark"] .jd-band{--tile:#232325;--tile-alt:#232325}
+    .jd-root[data-theme="dark"] .jd-ic-text{filter:invert(1) brightness(0.95)}
+    @media (prefers-color-scheme: dark){.jd-root[data-theme="auto"]{--accent-text:#ffcc00;--hl:rgba(255,204,0,.55);--bg:#000000;--bg-alt:#101012;--tile:#1c1c1e;--tile-alt:#1c1c1e;--text:#f5f5f7;--muted:#a1a1a6;--line:255,255,255;--link:#2997ff;--header-bg:rgba(0,0,0,.7);--shadow:rgba(0,0,0,.6);--band:#161617;--band-tile:#232325;color-scheme:dark}.jd-root[data-theme="auto"] .jd-band{--tile:#232325;--tile-alt:#232325}.jd-root[data-theme="auto"] .jd-ic-text{filter:invert(1) brightness(0.95)}}
+    a{color:var(--link)}a:hover{color:var(--link)}
+    a:focus-visible,summary:focus-visible{outline:2px solid var(--link);outline-offset:3px;border-radius:8px}
+    .jd-link{text-decoration:none}.jd-link:hover{text-decoration:underline}
+    .shift-btn-style{overflow:hidden;white-space:nowrap;transition:background-color .2s ease}
+    .shift-btn-style .button-left-icon{position:relative;top:1px;width:var(--ic,18px);height:var(--ic,18px);margin-right:8px;display:inline-block;transition:width .3s ease,transform .3s ease,opacity .3s ease}
+    .shift-btn-style .button-text{display:inline-block;transition:transform .3s ease}
+    .shift-btn-style .button-right-icon{width:0;height:var(--ic,18px);margin-left:8px;opacity:0;transform:translateX(100%);display:inline-block;transition:width .3s ease,transform .3s ease,opacity .3s ease}
+    .shift-btn-style:hover .button-left-icon,.shift-btn-style:focus .button-left-icon{transform:translateX(-100%);opacity:0;width:0}
+    .shift-btn-style:hover .button-text,.shift-btn-style:focus .button-text{transform:translateX(-10px)}
+    .shift-btn-style:hover .button-right-icon,.shift-btn-style:focus .button-right-icon{transform:translateX(0);opacity:1;width:var(--ic,18px)}
+    .jd-yellow:hover{background-color:#ffd426 !important}
+    .jd-contact{transition:background-color .25s ease}.jd-contact:hover,.jd-contact:focus-visible{background-color:rgba(var(--line),0.08)}
+    .hover-btn-style .button-icon{position:relative;top:-1px;width:18px;height:18px;transition:transform .3s cubic-bezier(.4,0,.2,1);transform-origin:bottom center}
+    .hover-btn-style:hover .button-icon{transform:rotate(-15deg)}
+    .jd-icon{transition:transform .3s cubic-bezier(.4,0,.2,1);transform-origin:bottom center}
+    .jd-icon:hover{transform:scale(1.2)}
+    .jd-play{transition:transform .2s ease, background-color .2s ease}
+    .jd-video:hover .jd-play{transform:scale(1.08);background-color:rgba(255,255,255,.95)}
+    .jd-video img{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+    .jd-video:hover img{transform:scale(1.02)}
+    .jd-chip{transition:background-color .2s ease}.jd-chip:hover{background-color:rgba(var(--line),0.1) !important}
+    .jd-faq summary{list-style:none;cursor:pointer}
+    .jd-faq summary::-webkit-details-marker{display:none}
+    .jd-faq summary .jd-plus{transition:transform .25s ease}
+    .jd-faq details[open] summary .jd-plus{transform:rotate(45deg)}
+    @media (max-width: 760px){.jd-hide-sm{display:none !important}}
+    @media (prefers-reduced-motion: reduce){*{transition:none !important}}
+    html{background-color:var(--bg);scroll-behavior:smooth;scroll-padding-top:72px}
+    body{background-color:var(--bg)}
+    img{max-width:100%}
+    .site-header{transition:box-shadow .3s ease}
+    .site-header.scrolled{box-shadow:0 1px 0 rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06)}
+    .jd-video video{display:block;width:100%;aspect-ratio:1000 / 648;object-fit:cover;background:#000}
+    @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+    </style>
+</head>
+<body>
+<div class="page" style="background-color: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; letter-spacing: -0.01em; min-height: 100vh">
+
+<!-- Navigation -->
+<header class="site-header" style="position: sticky; top: 0; z-index: 20; background-color: var(--header-bg); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid rgba(var(--line),0.08);">
+<div style="max-width: 1200px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 16px">
+<a href="./" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text)">
+<img src="./assets/AppIcon.png" alt="" style="width: 30px; height: 30px">
+<span style="font-size: 17px; font-weight: 600; letter-spacing: -0.02em">JotDown</span>
+</a>
+<div style="display: flex; align-items: center; gap: 6px">
+<a class="hover-btn-style jd-hide-sm jd-contact" href="mailto:email@rishisingh.in" style="text-decoration: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--text)">
+<img class="button-icon jd-ic-text" src="./assets/icons/text.bubble.fill.svg" alt="">
+<span>Contact</span>
+</a>
+<a class="shift-btn-style jd-yellow" href="https://rishisstore.gumroad.com/l/jotdown" style="display: flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 600; text-decoration: none; background-color: var(--accent); color: var(--accent-ink); --ic: 15px">
+<img class="button-left-icon" src="./assets/icons/apple.logo.svg" alt="">
+<span class="button-text">Download for Mac</span>
+<img class="button-right-icon" src="./assets/icons/arrow.right.svg" alt="">
+</a>
+</div>
+</div>
+</header>
+
+<main id="top">
+<section style="padding: clamp(64px, 8vw, 104px) clamp(20px, 4vw, 48px) 48px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
+<p style="margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text)">Privacy</p>
+<h1 style="margin: 0; font-size: clamp(44px, 6vw, 80px); line-height: 1.04; font-weight: 600; letter-spacing: -0.035em">Privacy policy.</h1>
+<p style="margin: 4px 0 0; font-size: 15px; font-weight: 500; color: var(--muted)">Effective date: 16 December 2026</p>
+</section>
+<section aria-label="In short" style="padding: 0 clamp(20px, 4vw, 48px) 56px">
+<div style="max-width: 1000px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 28px; border-radius: clamp(14px, 2vw, 22px); background-color: var(--tile)">
+<span aria-hidden="true" style="width: 28px; height: 4px; border-radius: 4px; background-color: var(--accent); margin-bottom: 10px"></span>
+<h2 style="margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -0.01em">No data collected</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: var(--muted)">The app doesn’t collect anything about you or your notes.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 28px; border-radius: clamp(14px, 2vw, 22px); background-color: var(--tile)">
+<span aria-hidden="true" style="width: 28px; height: 4px; border-radius: 4px; background-color: var(--accent); margin-bottom: 10px"></span>
+<h2 style="margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -0.01em">Notes stay yours</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: var(--muted)">They live on your Mac, or in iCloud through Apple Notes.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 28px; border-radius: clamp(14px, 2vw, 22px); background-color: var(--tile)">
+<span aria-hidden="true" style="width: 28px; height: 4px; border-radius: 4px; background-color: var(--accent); margin-bottom: 10px"></span>
+<h2 style="margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -0.01em">Update checks only</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: var(--muted)">GitHub sees your IP address when the app checks for updates.</p>
+</div>
+</div>
+</section>
+<section style="padding: 0 clamp(20px, 4vw, 48px) clamp(80px, 9vw, 128px)">
+<div style="max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px">
+<nav aria-label="On this page" style="display: flex; flex-direction: column; align-items: center; gap: 14px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted)">On this page</p>
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px">
+<a class="jd-chip" href="#collected" style="display: flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background-color: var(--tile); font-size: 14px; font-weight: 500; text-decoration: none; color: var(--text)">Data collected by the app</a>
+<a class="jd-chip" href="#third-party" style="display: flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background-color: var(--tile); font-size: 14px; font-weight: 500; text-decoration: none; color: var(--text)">Third-party services</a>
+<a class="jd-chip" href="#usage" style="display: flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background-color: var(--tile); font-size: 14px; font-weight: 500; text-decoration: none; color: var(--text)">Data usage</a>
+<a class="jd-chip" href="#security" style="display: flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background-color: var(--tile); font-size: 14px; font-weight: 500; text-decoration: none; color: var(--text)">Data security</a>
+<a class="jd-chip" href="#deletion" style="display: flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background-color: var(--tile); font-size: 14px; font-weight: 500; text-decoration: none; color: var(--text)">Deleting your data</a>
+<a class="jd-chip" href="#website" style="display: flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background-color: var(--tile); font-size: 14px; font-weight: 500; text-decoration: none; color: var(--text)">This website</a>
+<a class="jd-chip" href="#changes" style="display: flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background-color: var(--tile); font-size: 14px; font-weight: 500; text-decoration: none; color: var(--text)">Changes to this policy</a>
+<a class="jd-chip" href="#law" style="display: flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background-color: var(--tile); font-size: 14px; font-weight: 500; text-decoration: none; color: var(--text)">Governing law</a>
+<a class="jd-chip" href="#contact" style="display: flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background-color: var(--tile); font-size: 14px; font-weight: 500; text-decoration: none; color: var(--text)">Contact</a>
+</div>
+</nav>
+<article style="display: flex; flex-direction: column; gap: 40px; font-size: 17px; line-height: 1.7; color: var(--text)">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0">The following privacy policy applies to the "JotDown" application developed by Rishi Singh, published under the name Rishi Singh and the website jotdown.rishisingh.in and is available at <a href="https://jotdown.rishisingh.in/privacy-policy.html" style="text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px">https://jotdown.rishisingh.in/privacy-policy.html</a>.</p>
+<p style="margin: 0">JotDown does not collect any user data, so there is little to address in that regard. However, there are still a few points that should be clarified.</p>
+<p style="margin: 0">By using the JotDown application, you acknowledge and agree to the terms outlined in this policy.</p>
+</div>
+
+<section id="collected" style="display: flex; flex-direction: column; gap: 12px; padding-top: 32px; border-top: 1px solid rgba(var(--line),0.1)">
+<h2 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; color: var(--text)">Data collected by the app</h2>
+<p style="margin: 0">The JotDown application does not collect any user data.</p>
+</section>
+
+<section id="third-party" style="display: flex; flex-direction: column; gap: 12px; padding-top: 32px; border-top: 1px solid rgba(var(--line),0.1)">
+<h2 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; color: var(--text)">Third-party services</h2>
+<p style="margin: 0">JotDown checks for app updates using the open-source Sparkle framework. An update check downloads a file from jotdown.rishisingh.in, which is hosted on GitHub Pages, so GitHub receives your IP address and basic request details such as the app version. No note content is sent. You can turn automatic checks off in the app's settings.</p>
+<p style="margin: 0">The app is downloaded through Gumroad, whose own privacy policy applies to anything you provide there.</p>
+</section>
+
+<section id="usage" style="display: flex; flex-direction: column; gap: 12px; padding-top: 32px; border-top: 1px solid rgba(var(--line),0.1)">
+<h2 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; color: var(--text)">Data usage</h2>
+<p style="margin: 0">As JotDown does not collect or store any personal data, no user information is utilized for analytics, marketing, or any other purposes.</p>
+</section>
+
+<section id="security" style="display: flex; flex-direction: column; gap: 12px; padding-top: 32px; border-top: 1px solid rgba(var(--line),0.1)">
+<h2 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; color: var(--text)">Data security</h2>
+<p style="margin: 0">All the data generated by JotDown is stored on your device or in your iCloud account through Apple Notes. Security of this data is completely dependent on your device security.</p>
+</section>
+
+<section id="deletion" style="display: flex; flex-direction: column; gap: 12px; padding-top: 32px; border-top: 1px solid rgba(var(--line),0.1)">
+<h2 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; color: var(--text)">Deletion of your data in the app</h2>
+<p style="margin: 0">To delete your data, just clear the text editor either in the menu bar popup or in the JotDown editor window. Any data sent to Apple Notes must be deleted from the Apple Notes application.</p>
+</section>
+
+<section id="website" style="display: flex; flex-direction: column; gap: 12px; padding-top: 32px; border-top: 1px solid rgba(var(--line),0.1)">
+<h2 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; color: var(--text)">Handling of your data on this website</h2>
+<p style="margin: 0">This website (jotdown.rishisingh.in) does not itself collect any data from its visitors. It is hosted on GitHub Pages, and their policies apply. For more information, please review GitHub Inc.'s privacy policy available at docs.github.com.</p>
+<p style="margin: 0">The website loads fonts from Google Fonts, so Google receives your IP address when you visit.</p>
+</section>
+
+<section id="changes" style="display: flex; flex-direction: column; gap: 12px; padding-top: 32px; border-top: 1px solid rgba(var(--line),0.1)">
+<h2 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; color: var(--text)">Changes to this privacy policy</h2>
+<p style="margin: 0">This Privacy Policy may be updated at any time without prior notice. Any revisions will be posted with an updated effective date. Continued use of the application signifies your acceptance of any changes.</p>
+</section>
+
+<section id="law" style="display: flex; flex-direction: column; gap: 12px; padding-top: 32px; border-top: 1px solid rgba(var(--line),0.1)">
+<h2 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; color: var(--text)">Governing law</h2>
+<p style="margin: 0">This Privacy Policy is governed by the laws of India. Any disputes arising from this policy will be resolved in accordance with these laws. By using JotDown, you acknowledge that you have read and understood this Privacy Policy.</p>
+</section>
+
+<section id="contact" style="display: flex; flex-direction: column; gap: 16px; padding: clamp(22px, 3.5vw, 32px); border-radius: clamp(14px, 2vw, 22px); background-color: var(--tile)">
+<h2 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; color: var(--text)">Contact</h2>
+<p style="margin: 0">For any further question regarding you can contact <a href="mailto:email@rishisingh.in" style="font-weight: 600; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px">email@rishisingh.in</a>.</p>
+</section>
+</article>
+</div>
+</section>
+</main>
+
+<!-- Footer -->
+<footer style="background-color: var(--bg-alt); padding: 48px clamp(20px, 4vw, 48px) 32px; font-size: 13px; color: var(--muted)">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 32px 48px">
+<div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px; max-width: 320px">
+<div style="display: flex; align-items: center; gap: 10px; color: var(--text)"><img src="./assets/AppIcon.png" alt="" style="width: 28px; height: 28px"><span style="font-size: 17px; font-weight: 600">JotDown</span></div>
+<p style="margin: 0; line-height: 1.5">A menu bar app for macOS that saves quick notes to Apple Notes. Made by Rishi Singh.</p>
+</div>
+<nav aria-label="Product" style="display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text)">Product</p>
+<a class="jd-link" href="./#capture" style="color: var(--muted)">Features</a>
+<a class="jd-link" href="./#shortcuts" style="color: var(--muted)">Keyboard shortcuts</a>
+<a class="jd-link" href="./#accessibility" style="color: var(--muted)">Accessibility</a>
+<a class="jd-link" href="./#faq" style="color: var(--muted)">FAQ</a>
+</nav>
+<nav aria-label="Support" style="display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text)">Support</p>
+<a class="jd-link" href="mailto:email@rishisingh.in" style="color: var(--muted)">Contact</a>
+<a class="jd-link" href="./privacy-policy.html" style="color: var(--muted)">Privacy Policy</a>
+<a class="jd-link" href="https://github.com/rishi-singh26/JotDown" style="color: var(--muted)">GitHub</a>
+</nav>
+</div>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 20px; border-top: 1px solid rgba(var(--line),0.1)">
+<p style="margin: 0">© 2025-2026 JotDown. All rights reserved.</p>
+<p style="margin: 0">Apple Notes is a trademark of Apple Inc. JotDown is not affiliated with Apple.</p>
+</div>
+</div>
+</footer>
+</div>
+<script>
+  // Header shadow once the page has scrolled.
+  (function () {
+    var header = document.querySelector('.site-header');
+    if (!header) return;
+    function update() { header.classList.toggle('scrolled', window.scrollY > 0); }
+    window.addEventListener('scroll', update, { passive: true });
+    update();
+  })();
+</script>
+</body>
+</html>

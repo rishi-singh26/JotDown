@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<!--
+  JotDown website: index.html
+  Exported from the "JotDown website refresh" design. Plain HTML, CSS and JavaScript, no build step.
+
+  Light and dark mode
+  - Every colour is a CSS custom property on .jd-root, which is the <html> element.
+  - data-theme="auto" follows the visitor's system appearance (prefers-color-scheme).
+    Set data-theme="light" or data-theme="dark" on <html> to force one mode.
+  - .jd-band marks the black sections; they set their own colours in both modes.
+  - .jd-ic-text and .jd-ic-onink recolour the dark SVG icons in dark mode.
+  - The accent colour is --accent on <html> (#ffcc00).
+
+  Assets come from the site's assets folder (./assets/). AppIcon.png is the 512 px app icon
+  (JotDown/Assets.xcassets/AppIcon.appiconset/JotDown-1.png in the app's repo).
+-->
+<html lang="en" class="jd-root" data-theme="auto" style="--accent: #ffcc00">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self'; media-src 'self'">
+    <title>JotDown: menu bar extension for Apple Notes</title>
+    <meta name="description" content="JotDown 2.0 lives in your Mac menu bar. Write a thought, press Command S, and it is saved in Apple Notes.">
+    <link rel="canonical" href="https://jotdown.rishisingh.in/">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://jotdown.rishisingh.in/">
+    <meta property="og:title" content="JotDown: menu bar extension for Apple Notes">
+    <meta property="og:description" content="JotDown 2.0 lives in your Mac menu bar. Write a thought, press Command S, and it is saved in Apple Notes.">
+    <meta property="og:image" content="https://jotdown.rishisingh.in/assets/WebOGPoster.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="JotDown: menu bar extension for Apple Notes">
+    <meta name="twitter:description" content="JotDown 2.0 lives in your Mac menu bar. Write a thought, press Command S, and it is saved in Apple Notes.">
+    <meta name="twitter:image" content="https://jotdown.rishisingh.in/assets/WebOGPoster.png">
+    <link rel="icon" href="./assets/FavIcon.png" type="image/png">
+    <link rel="apple-touch-icon" href="./assets/AppIcon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+    body{margin:0;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+    *{box-sizing:border-box}
+    .jd-root{--accent:#ffcc00;--accent-ink:#2b2100;--accent-text:#8a6700;--hl:rgba(255,204,0,.85);--bg:#ffffff;--bg-alt:#f5f5f7;--tile:#f5f5f7;--tile-alt:#ffffff;--text:#1d1d1f;--muted:#6e6e73;--line:0,0,0;--link:#0066cc;--header-bg:rgba(255,255,255,.72);--shadow:rgba(0,0,0,.18);--band:#000000;--band-tile:#1c1c1e;color-scheme:light}
+    .jd-band{--text:#f5f5f7;--muted:#a1a1a6;--tile:#1c1c1e;--tile-alt:#1c1c1e;--line:255,255,255;--link:#2997ff;--accent-text:#ffcc00;--hl:rgba(255,204,0,.55);background-color:var(--band);color:var(--text)}
+    .jd-root[data-theme="dark"]{--accent-text:#ffcc00;--hl:rgba(255,204,0,.55);--bg:#000000;--bg-alt:#101012;--tile:#1c1c1e;--tile-alt:#1c1c1e;--text:#f5f5f7;--muted:#a1a1a6;--line:255,255,255;--link:#2997ff;--header-bg:rgba(0,0,0,.7);--shadow:rgba(0,0,0,.6);--band:#161617;--band-tile:#232325;color-scheme:dark}
+    .jd-root[data-theme="dark"] .jd-band{--tile:#232325;--tile-alt:#232325}
+    .jd-root[data-theme="dark"] .jd-ic-text{filter:invert(1) brightness(0.95)}
+    @media (prefers-color-scheme: dark){.jd-root[data-theme="auto"]{--accent-text:#ffcc00;--hl:rgba(255,204,0,.55);--bg:#000000;--bg-alt:#101012;--tile:#1c1c1e;--tile-alt:#1c1c1e;--text:#f5f5f7;--muted:#a1a1a6;--line:255,255,255;--link:#2997ff;--header-bg:rgba(0,0,0,.7);--shadow:rgba(0,0,0,.6);--band:#161617;--band-tile:#232325;color-scheme:dark}.jd-root[data-theme="auto"] .jd-band{--tile:#232325;--tile-alt:#232325}.jd-root[data-theme="auto"] .jd-ic-text{filter:invert(1) brightness(0.95)}}
+    a{color:var(--link)}a:hover{color:var(--link)}
+    a:focus-visible,summary:focus-visible{outline:2px solid var(--link);outline-offset:3px;border-radius:8px}
+    .jd-link{text-decoration:none}.jd-link:hover{text-decoration:underline}
+    .shift-btn-style{overflow:hidden;white-space:nowrap;transition:background-color .2s ease}
+    .shift-btn-style .button-left-icon{position:relative;top:1px;width:var(--ic,18px);height:var(--ic,18px);margin-right:8px;display:inline-block;transition:width .3s ease,transform .3s ease,opacity .3s ease}
+    .shift-btn-style .button-text{display:inline-block;transition:transform .3s ease}
+    .shift-btn-style .button-right-icon{width:0;height:var(--ic,18px);margin-left:8px;opacity:0;transform:translateX(100%);display:inline-block;transition:width .3s ease,transform .3s ease,opacity .3s ease}
+    .shift-btn-style:hover .button-left-icon,.shift-btn-style:focus .button-left-icon{transform:translateX(-100%);opacity:0;width:0}
+    .shift-btn-style:hover .button-text,.shift-btn-style:focus .button-text{transform:translateX(-10px)}
+    .shift-btn-style:hover .button-right-icon,.shift-btn-style:focus .button-right-icon{transform:translateX(0);opacity:1;width:var(--ic,18px)}
+    .jd-yellow:hover{background-color:#ffd426 !important}
+    .jd-contact{transition:background-color .25s ease}.jd-contact:hover,.jd-contact:focus-visible{background-color:rgba(var(--line),0.08)}
+    .hover-btn-style .button-icon{position:relative;top:-1px;width:18px;height:18px;transition:transform .3s cubic-bezier(.4,0,.2,1);transform-origin:bottom center}
+    .hover-btn-style:hover .button-icon{transform:rotate(-15deg)}
+    .jd-icon{transition:transform .3s cubic-bezier(.4,0,.2,1);transform-origin:bottom center}
+    .jd-icon:hover{transform:scale(1.2)}
+    .jd-play{transition:transform .2s ease, background-color .2s ease}
+    .jd-video:hover .jd-play{transform:scale(1.08);background-color:rgba(255,255,255,.95)}
+    .jd-video img{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+    .jd-video:hover img{transform:scale(1.02)}
+    .jd-faq summary{list-style:none;cursor:pointer}
+    .jd-faq summary::-webkit-details-marker{display:none}
+    .jd-faq summary .jd-plus{transition:transform .25s ease}
+    .jd-faq details[open] summary .jd-plus{transform:rotate(45deg)}
+    @media (max-width: 760px){.jd-hide-sm{display:none !important}}
+    @media (prefers-reduced-motion: reduce){*{transition:none !important}}
+    html{background-color:var(--bg);scroll-behavior:smooth;scroll-padding-top:72px}
+    body{background-color:var(--bg)}
+    img{max-width:100%}
+    .site-header{transition:box-shadow .3s ease}
+    .site-header.scrolled{box-shadow:0 1px 0 rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06)}
+    .jd-video video{display:block;width:100%;aspect-ratio:1000 / 648;object-fit:cover;background:#000}
+    @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+    </style>
+</head>
+<body>
+<div class="page" style="background-color: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif; letter-spacing: -0.01em; min-height: 100vh">
+
+<!-- Navigation -->
+<header class="site-header" style="position: sticky; top: 0; z-index: 20; background-color: var(--header-bg); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid rgba(var(--line),0.08);">
+<div style="max-width: 1200px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 16px">
+<a href="#top" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text)">
+<img src="./assets/AppIcon.png" alt="" style="width: 30px; height: 30px">
+<span style="font-size: 17px; font-weight: 600; letter-spacing: -0.02em">JotDown</span>
+</a>
+<div style="display: flex; align-items: center; gap: 6px">
+<a class="hover-btn-style jd-hide-sm jd-contact" href="mailto:email@rishisingh.in" style="text-decoration: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--text)">
+<img class="button-icon jd-ic-text" src="./assets/icons/text.bubble.fill.svg" alt="">
+<span>Contact</span>
+</a>
+<a class="shift-btn-style jd-yellow" href="https://rishisstore.gumroad.com/l/jotdown" style="display: flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 600; text-decoration: none; background-color: var(--accent); color: var(--accent-ink); --ic: 15px">
+<img class="button-left-icon" src="./assets/icons/apple.logo.svg" alt="">
+<span class="button-text">Download for Mac</span>
+<img class="button-right-icon" src="./assets/icons/arrow.right.svg" alt="">
+</a>
+</div>
+</div>
+</header>
+
+<main id="top">
+
+<!-- Hero -->
+<section style="padding: clamp(64px, 8vw, 104px) clamp(20px, 4vw, 48px) clamp(56px, 6vw, 88px); display: flex; flex-direction: column; align-items: center; text-align: center">
+<img src="./assets/AppIcon.png" alt="JotDown app icon" style="width: 112px; height: 112px; filter: drop-shadow(0 18px 28px rgba(0,0,0,0.18))">
+<p style="margin: 28px 0 10px; font-size: clamp(17px, 1.6vw, 21px); font-weight: 500; color: var(--muted)">JotDown 2.0. Now with Liquid Glass.</p>
+<h1 style="margin: 0; max-width: 10em; font-size: clamp(46px, 7.2vw, 96px); line-height: 1.04; font-weight: 600; letter-spacing: -0.035em; text-wrap: balance">Menu bar extension for <span style="background-image: linear-gradient(transparent 64%, var(--hl) 64%, var(--hl) 90%, transparent 90%)">Apple Notes.</span></h1>
+<p style="margin: 24px 0 0; max-width: 34em; font-size: clamp(19px, 1.9vw, 24px); line-height: 1.4; color: var(--muted); text-wrap: pretty">JotDown lives in your menu bar. Write a thought, press ⌘S, and it’s saved in Apple Notes, without leaving what you’re doing.</p>
+<div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 28px; margin-top: 32px">
+<a class="shift-btn-style jd-yellow" href="https://rishisstore.gumroad.com/l/jotdown" style="display: flex; align-items: center; min-height: 52px; padding: 0 26px; border-radius: 999px; font-size: 17px; font-weight: 600; text-decoration: none; background-color: var(--accent); color: var(--accent-ink); --ic: 18px">
+<img class="button-left-icon" src="./assets/icons/apple.logo.svg" alt="">
+<span class="button-text">Download for Mac</span>
+<img class="button-right-icon" src="./assets/icons/arrow.right.svg" alt="">
+</a>
+<a class="jd-link" href="#film" style="display: flex; align-items: center; gap: 4px; min-height: 44px; font-size: 17px; font-weight: 500">Watch the film<span aria-hidden="true" style="font-size: 20px">›</span></a>
+</div>
+<p style="margin: 18px 0 0; font-size: 14px; color: var(--muted)">Requires macOS 14.0 or later and Apple Notes.</p>
+<img src="./assets/Popup.Opeque.webp" alt="JotDown open as a popup below its menu bar icon, with a quote typed in the editor" style="display: block; width: 100%; max-width: 1100px; margin-top: clamp(48px, 6vw, 72px); aspect-ratio: 2200 / 1425; object-fit: cover; border-radius: clamp(10px, 1.6vw, 18px); box-shadow: 0 40px 80px -30px var(--shadow), 0 0 0 1px rgba(var(--line),0.06)">
+</section>
+
+<!-- Capture -->
+<section id="capture" style="background-color: var(--bg-alt); padding: clamp(72px, 9vw, 128px) clamp(20px, 4vw, 48px)">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: clamp(40px, 5vw, 64px)">
+<div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
+<p style="margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text)">Capture</p>
+<h2 style="margin: 0; max-width: 16ch; font-size: clamp(36px, 5vw, 64px); line-height: 1.06; font-weight: 600; letter-spacing: -0.03em; text-wrap: balance">Always one shortcut away.</h2>
+<p style="margin: 0; max-width: 36em; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.45; color: var(--muted); text-wrap: pretty">Dash off a thought in the menu bar popup, or open a window for longer notes. Both share one draft, so you never lose your place.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr)); gap: 20px">
+<article style="display: flex; flex-direction: column; border-radius: clamp(18px, 2.4vw, 28px); overflow: hidden; background-color: var(--tile-alt)">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: clamp(24px, 4vw, 40px) clamp(24px, 4vw, 40px) 24px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<h3 style="margin: 0; font-size: clamp(22px, 2.4vw, 28px); font-weight: 600; letter-spacing: -0.02em">Menu bar popup</h3>
+<kbd style="font-family: inherit; font-size: 15px; font-weight: 600; letter-spacing: 0.02em; color: var(--text); background-color: rgba(var(--line),0.07); border-radius: 999px; padding: 4px 12px">⌘⇧J</kbd>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">Opens from any app with no Dock icon in the way, and closes when you move on.</p>
+</div>
+<img src="./assets/Popup.Opeque.webp" alt="The JotDown popup below its menu bar icon" style="display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: 88% 0%; margin-top: auto">
+</article>
+<article style="display: flex; flex-direction: column; border-radius: clamp(18px, 2.4vw, 28px); overflow: hidden; background-color: var(--tile-alt)">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: clamp(24px, 4vw, 40px) clamp(24px, 4vw, 40px) 24px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<h3 style="margin: 0; font-size: clamp(22px, 2.4vw, 28px); font-weight: 600; letter-spacing: -0.02em">Floating window</h3>
+<kbd style="font-family: inherit; font-size: 15px; font-weight: 600; letter-spacing: 0.02em; color: var(--text); background-color: rgba(var(--line),0.07); border-radius: 999px; padding: 4px 12px">⌥⌘J</kbd>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">Move from the popup in one click, and pin it on top of other windows with ⌘P.</p>
+</div>
+<img loading="lazy" decoding="async" src="./assets/Window.Translucent.webp" alt="The JotDown editor window floating over the desktop" style="display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: 50% 30%; margin-top: auto">
+</article>
+</div>
+</div>
+</section>
+
+<!-- Writing -->
+<section id="features" style="padding: clamp(72px, 9vw, 128px) clamp(20px, 4vw, 48px)">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: clamp(40px, 5vw, 64px)">
+<div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
+<p style="margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text)">Writing</p>
+<h2 style="margin: 0; max-width: 16ch; font-size: clamp(36px, 5vw, 64px); line-height: 1.06; font-weight: 600; letter-spacing: -0.03em; text-wrap: balance">Write first. It’s kept until it’s sent.</h2>
+<p style="margin: 0; max-width: 36em; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.45; color: var(--muted); text-wrap: pretty">A plain text editor that stays fast with long notes, and holds on to your draft even if you quit or a save fails.</p>
+</div>
+<ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px">
+<li style="display: flex; flex-direction: column; gap: 10px; padding: clamp(24px, 4vw, 36px); border-radius: clamp(18px, 2.4vw, 28px); background-color: var(--tile)">
+<h3 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.015em">First line is the title.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">Styled as you type, just as in Apple Notes.</p>
+</li>
+<li style="display: flex; flex-direction: column; gap: 10px; padding: clamp(24px, 4vw, 36px); border-radius: clamp(18px, 2.4vw, 28px); background-color: var(--tile)">
+<h3 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.015em">One shared draft.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">Start in the popup, finish in the window. It’s the same note.</p>
+</li>
+<li style="display: flex; flex-direction: column; gap: 10px; padding: clamp(24px, 4vw, 36px); border-radius: clamp(18px, 2.4vw, 28px); background-color: var(--tile)">
+<h3 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.015em">Drafts are kept.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">Your text waits until it’s sent, through quits and failed saves.</p>
+</li>
+<li style="display: flex; flex-direction: column; gap: 10px; padding: clamp(24px, 4vw, 36px); border-radius: clamp(18px, 2.4vw, 28px); background-color: var(--tile)">
+<h3 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.015em">Undo, across both editors.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">Undo a change made in the other editor. Sending starts a fresh history.</p>
+</li>
+<li style="display: flex; flex-direction: column; gap: 10px; padding: clamp(24px, 4vw, 36px); border-radius: clamp(18px, 2.4vw, 28px); background-color: var(--tile)">
+<h3 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.015em">Words and characters.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">A live count as you type, in the status line.</p>
+</li>
+<li style="display: flex; flex-direction: column; gap: 10px; padding: clamp(24px, 4vw, 36px); border-radius: clamp(18px, 2.4vw, 28px); background-color: var(--tile)">
+<h3 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.015em">Copy or clear in a keystroke.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">Copy Note takes the whole draft. Clear Draft asks first.</p>
+</li>
+</ul>
+</div>
+</section>
+
+<!-- Sending (dark band) -->
+<section id="sending" class="jd-band" style="padding: clamp(80px, 10vw, 144px) clamp(20px, 4vw, 48px)">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: clamp(40px, 5vw, 64px)">
+<div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
+<p style="margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text)">Sending</p>
+<h2 style="margin: 0; max-width: 14ch; font-size: clamp(40px, 6vw, 80px); line-height: 1.04; font-weight: 600; letter-spacing: -0.035em; text-wrap: balance">Press ⌘S. It’s in Notes.</h2>
+<p style="margin: 0; max-width: 36em; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.45; color: var(--muted); text-wrap: pretty">Notes go to a folder named JotDown, in your iCloud account if you have one. A status line shows sending, saved or failed, and tells you how to fix it.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px">
+<article style="display: flex; flex-direction: column; gap: 14px; padding: clamp(24px, 4vw, 36px); border-radius: clamp(18px, 2.4vw, 28px); background-color: var(--tile)">
+<span style="display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 14px; background-color: var(--accent)"><img class="jd-icon" src="./assets/icons/signpost.right.svg" alt="" style="width: 30px; height: 30px"></span>
+<h3 style="margin: 8px 0 0; font-size: 22px; font-weight: 600; letter-spacing: -0.015em">Two ways to send.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">Use AppleScript, or an Apple Shortcut that saves quietly in the background. Switch from the destination picker, without opening Settings.</p>
+</article>
+<article style="display: flex; flex-direction: column; gap: 14px; padding: clamp(24px, 4vw, 36px); border-radius: clamp(18px, 2.4vw, 28px); background-color: var(--tile)">
+<span style="display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 14px; background-color: var(--accent)"><img class="jd-icon" src="./assets/icons/shortcuts.svg" alt="" style="width: 30px; height: 30px"></span>
+<h3 style="margin: 8px 0 0; font-size: 22px; font-weight: 600; letter-spacing: -0.015em">Send it anywhere.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">Edit the JotDown shortcut to do anything with your text, like adding it to Notion or calling an API.</p>
+</article>
+<article style="display: flex; flex-direction: column; gap: 14px; padding: clamp(24px, 4vw, 36px); border-radius: clamp(18px, 2.4vw, 28px); background-color: var(--tile)">
+<span style="display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 14px; background-color: var(--accent)"><img class="jd-icon" src="./assets/icons/bolt.fill.svg" alt="" style="width: 30px; height: 30px"></span>
+<h3 style="margin: 8px 0 0; font-size: 22px; font-weight: 600; letter-spacing: -0.015em">An automatic fallback.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">If the shortcut fails, JotDown saves the note directly and tells you it did.</p>
+</article>
+</div>
+</div>
+</section>
+
+<!-- Look and feel -->
+<section id="design" style="padding: clamp(72px, 9vw, 128px) clamp(20px, 4vw, 48px)">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: clamp(40px, 5vw, 64px)">
+<div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
+<p style="margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text)">Look and feel</p>
+<h2 style="margin: 0; max-width: 16ch; font-size: clamp(36px, 5vw, 64px); line-height: 1.06; font-weight: 600; letter-spacing: -0.03em; text-wrap: balance">Liquid Glass. Set up your way.</h2>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 20px">
+<article style="grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0; border-radius: clamp(18px, 2.4vw, 28px); overflow: hidden; background-color: var(--tile)">
+<div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: clamp(32px, 4vw, 56px)">
+<h3 style="margin: 0; font-size: clamp(28px, 3vw, 40px); line-height: 1.1; font-weight: 600; letter-spacing: -0.025em">Designed for macOS 27.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">A Liquid Glass toolbar and controls on macOS 27, with a matching look on earlier versions back to macOS 14. Light and dark mode follow your Mac.</p>
+</div>
+<img loading="lazy" decoding="async" src="./assets/Window.Translucent.webp" alt="The JotDown window with a translucent glass background" style="flex: 2 1 520px; min-width: 0; display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover">
+</article>
+<article style="display: flex; flex-direction: column; gap: 8px; padding: clamp(24px, 4vw, 36px); border-radius: clamp(18px, 2.4vw, 28px); background-color: var(--tile)">
+<p style="margin: 0 0 6px; font-size: 64px; line-height: 1; font-weight: 600; letter-spacing: -0.04em">9</p>
+<h3 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.015em">Popup sizes.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">Made smaller automatically when your screen can’t hold one.</p>
+</article>
+<article style="display: flex; flex-direction: column; gap: 8px; padding: clamp(24px, 4vw, 36px); border-radius: clamp(18px, 2.4vw, 28px); background-color: var(--tile)">
+<p style="margin: 0 0 6px; font-size: 64px; line-height: 1; font-weight: 600; letter-spacing: -0.04em">10–30<span style="font-size: 28px; letter-spacing: -0.01em"> pt</span></p>
+<h3 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.015em">Text size.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">In the system font or a monospaced one.</p>
+</article>
+<article style="display: flex; flex-direction: column; gap: 8px; padding: clamp(24px, 4vw, 36px); border-radius: clamp(18px, 2.4vw, 28px); background-color: var(--tile)">
+<p style="margin: 0 0 6px; font-size: 64px; line-height: 1; font-weight: 600; letter-spacing: -0.04em">2<span style="font-size: 28px; letter-spacing: -0.01em"> backgrounds</span></p>
+<h3 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.015em">Solid or glass.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">Solid or glass, chosen separately for the popup and the window.</p>
+</article>
+</div>
+</div>
+</section>
+
+<!-- Films -->
+<section id="film" style="background-color: var(--bg-alt); padding: clamp(72px, 9vw, 128px) clamp(20px, 4vw, 48px)">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: clamp(40px, 5vw, 64px)">
+<div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
+<p style="margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text)">See it work</p>
+<h2 style="margin: 0; max-width: 16ch; font-size: clamp(36px, 5vw, 64px); line-height: 1.06; font-weight: 600; letter-spacing: -0.03em; text-wrap: balance">Watch JotDown at work.</h2>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px">
+<a class="jd-video" href="./assets/JotDownPreview.mp4" data-video="./assets/JotDownPreview.mp4" style="display: flex; flex-direction: column; gap: 16px; text-decoration: none; color: var(--text)">
+<span data-video-frame style="position: relative; display: block; border-radius: clamp(14px, 2vw, 22px); overflow: hidden; background-color: #000">
+<img loading="lazy" decoding="async" src="./assets/JotDownPreviewThumbnail.webp" alt="" style="display: block; width: 100%; aspect-ratio: 1000 / 648; object-fit: cover">
+<span class="jd-play" style="position: absolute; left: 16px; bottom: 16px; width: 48px; height: 48px; border-radius: 999px; background-color: rgba(255,255,255,0.78); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 4px 14px rgba(0,0,0,0.18); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" style="display: block"><path d="M6.3 5.2v13.6a1.3 1.3 0 0 0 2 1.1l10.4-6.8a1.3 1.3 0 0 0 0-2.2L8.3 4.1a1.3 1.3 0 0 0-2 1.1z" fill="#1d1d1f" stroke="#1d1d1f" stroke-width="1.8" stroke-linejoin="round"></path></svg></span>
+</span>
+<span style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
+<span style="font-size: 19px; font-weight: 600; letter-spacing: -0.01em">JotDown in action</span>
+<span style="font-size: 15px; color: var(--muted)">From the menu bar to Apple Notes</span>
+</span>
+</a>
+<a class="jd-video" href="./assets/ShortcutsSetup.mp4" data-video="./assets/ShortcutsSetup.mp4" style="display: flex; flex-direction: column; gap: 16px; text-decoration: none; color: var(--text)">
+<span data-video-frame style="position: relative; display: block; border-radius: clamp(14px, 2vw, 22px); overflow: hidden; background-color: #000">
+<img loading="lazy" decoding="async" src="./assets/ShortcutSetupThumbnail.webp" alt="" style="display: block; width: 100%; aspect-ratio: 1000 / 648; object-fit: cover">
+<span class="jd-play" style="position: absolute; left: 16px; bottom: 16px; width: 48px; height: 48px; border-radius: 999px; background-color: rgba(255,255,255,0.78); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 4px 14px rgba(0,0,0,0.18); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" style="display: block"><path d="M6.3 5.2v13.6a1.3 1.3 0 0 0 2 1.1l10.4-6.8a1.3 1.3 0 0 0 0-2.2L8.3 4.1a1.3 1.3 0 0 0-2 1.1z" fill="#1d1d1f" stroke="#1d1d1f" stroke-width="1.8" stroke-linejoin="round"></path></svg></span>
+</span>
+<span style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
+<span style="font-size: 19px; font-weight: 600; letter-spacing: -0.01em">Shortcuts setup</span>
+<span style="font-size: 15px; color: var(--muted)">Save without Notes opening</span>
+</span>
+</a>
+<a class="jd-video" href="./assets/EditorSettings.mp4" data-video="./assets/EditorSettings.mp4" style="display: flex; flex-direction: column; gap: 16px; text-decoration: none; color: var(--text)">
+<span data-video-frame style="position: relative; display: block; border-radius: clamp(14px, 2vw, 22px); overflow: hidden; background-color: #000">
+<img loading="lazy" decoding="async" src="./assets/EditorSettingsThumbnail.webp" alt="" style="display: block; width: 100%; aspect-ratio: 1000 / 648; object-fit: cover">
+<span class="jd-play" style="position: absolute; left: 16px; bottom: 16px; width: 48px; height: 48px; border-radius: 999px; background-color: rgba(255,255,255,0.78); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 4px 14px rgba(0,0,0,0.18); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" style="display: block"><path d="M6.3 5.2v13.6a1.3 1.3 0 0 0 2 1.1l10.4-6.8a1.3 1.3 0 0 0 0-2.2L8.3 4.1a1.3 1.3 0 0 0-2 1.1z" fill="#1d1d1f" stroke="#1d1d1f" stroke-width="1.8" stroke-linejoin="round"></path></svg></span>
+</span>
+<span style="display: flex; flex-direction: column; gap: 4px; padding: 0 4px">
+<span style="font-size: 19px; font-weight: 600; letter-spacing: -0.01em">Editor settings</span>
+<span style="font-size: 15px; color: var(--muted)">Fonts, sizes and backgrounds</span>
+</span>
+</a>
+</div>
+</div>
+</section>
+
+<!-- Shortcuts setup -->
+<section id="setup" style="padding: clamp(72px, 9vw, 128px) clamp(20px, 4vw, 48px)">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: clamp(40px, 5vw, 80px)">
+<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<p style="margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text)">Optional setup</p>
+<h2 style="margin: 0; font-size: clamp(34px, 4vw, 52px); line-height: 1.08; font-weight: 600; letter-spacing: -0.03em; text-wrap: balance">Keep Apple Notes closed while you save.</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.55; color: var(--muted); text-wrap: pretty">With the JotDown shortcut, notes are saved without Apple Notes opening in the background.</p>
+<ol style="list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 16px">
+<li style="display: flex; align-items: flex-start; gap: 16px; font-size: 17px; line-height: 1.45"><span style="flex: none; width: 30px; height: 30px; border-radius: 999px; background-color: var(--text); color: var(--bg); font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center">1</span><span style="padding-top: 3px">Open Settings with <kbd style="font-family: inherit; font-size: 14px; font-weight: 600; letter-spacing: 0.02em; color: var(--text); background-color: rgba(var(--line),0.07); border-radius: 999px; padding: 2px 9px">⌘,</kbd> and go to the Saving page.</span></li>
+<li style="display: flex; align-items: flex-start; gap: 16px; font-size: 17px; line-height: 1.45"><span style="flex: none; width: 30px; height: 30px; border-radius: 999px; background-color: var(--text); color: var(--bg); font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center">2</span><span style="padding-top: 3px">Click Add Shortcut, then add it in the Shortcuts app without changing its name.</span></li>
+<li style="display: flex; align-items: flex-start; gap: 16px; font-size: 17px; line-height: 1.45"><span style="flex: none; width: 30px; height: 30px; border-radius: 999px; background-color: var(--accent); color: var(--accent-ink); font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center">3</span><span style="padding-top: 3px">Verify the setup in JotDown. You’re ready to go.</span></li>
+</ol>
+<p style="margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: var(--muted)">The welcome guide can do this for you, too. Monospaced text isn’t kept when sending with the shortcut.</p>
+</div>
+<a class="jd-video" data-video-frame href="./assets/ShortcutsSetup.mp4" data-video="./assets/ShortcutsSetup.mp4" aria-label="Watch the Shortcuts setup film" style="flex: 1 1 460px; min-width: 0; position: relative; display: block; border-radius: clamp(14px, 2vw, 22px); overflow: hidden; background-color: #000">
+<img loading="lazy" decoding="async" src="./assets/ShortcutSetupThumbnail.webp" alt="" style="display: block; width: 100%; aspect-ratio: 1000 / 648; object-fit: cover">
+<span class="jd-play" style="position: absolute; left: 16px; bottom: 16px; width: 48px; height: 48px; border-radius: 999px; background-color: rgba(255,255,255,0.78); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 4px 14px rgba(0,0,0,0.18); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" style="display: block"><path d="M6.3 5.2v13.6a1.3 1.3 0 0 0 2 1.1l10.4-6.8a1.3 1.3 0 0 0 0-2.2L8.3 4.1a1.3 1.3 0 0 0-2 1.1z" fill="#1d1d1f" stroke="#1d1d1f" stroke-width="1.8" stroke-linejoin="round"></path></svg></span>
+</a>
+</div>
+</section>
+
+<!-- Keyboard shortcuts -->
+<section id="shortcuts" style="background-color: var(--bg-alt); padding: clamp(72px, 9vw, 128px) clamp(20px, 4vw, 48px)">
+<div style="max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: clamp(40px, 5vw, 56px)">
+<div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
+<p style="margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text)">Keyboard</p>
+<h2 style="margin: 0; max-width: 16ch; font-size: clamp(36px, 5vw, 64px); line-height: 1.06; font-weight: 600; letter-spacing: -0.03em; text-wrap: balance">Never reach for the mouse.</h2>
+<p style="margin: 0; max-width: 34em; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.45; color: var(--muted); text-wrap: pretty">Change the popup and window shortcuts in Settings, so they work from any app.</p>
+</div>
+<div style="border-radius: clamp(18px, 2.4vw, 28px); background-color: var(--tile-alt); padding: 8px clamp(18px, 3vw, 32px)">
+<table style="width: 100%; border-collapse: collapse; font-size: 17px">
+<caption style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">JotDown keyboard shortcuts</caption>
+<thead>
+<tr><th scope="col" style="text-align: left; padding: 16px 0 12px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted)">Action</th><th scope="col" style="text-align: right; padding: 16px 0 12px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted)">Shortcut</th></tr>
+</thead>
+<tbody>
+<tr style="border-top: 1px solid rgba(var(--line),0.08)"><td style="padding: 16px 0">Show or hide the menu bar popup</td><td style="padding: 16px 0 16px 16px; text-align: right; white-space: nowrap"><kbd style="font-family: inherit; font-size: 15px; font-weight: 600; letter-spacing: 0.04em; background-color: rgba(var(--line),0.07); border-radius: 999px; padding: 4px 12px">⌘⇧J</kbd></td></tr>
+<tr style="border-top: 1px solid rgba(var(--line),0.08)"><td style="padding: 16px 0">Open the JotDown window</td><td style="padding: 16px 0 16px 16px; text-align: right; white-space: nowrap"><kbd style="font-family: inherit; font-size: 15px; font-weight: 600; letter-spacing: 0.04em; background-color: rgba(var(--line),0.07); border-radius: 999px; padding: 4px 12px">⌥⌘J</kbd></td></tr>
+<tr style="border-top: 1px solid rgba(var(--line),0.08)"><td style="padding: 16px 0">Send to Notes</td><td style="padding: 16px 0 16px 16px; text-align: right; white-space: nowrap"><kbd style="font-family: inherit; font-size: 15px; font-weight: 600; letter-spacing: 0.04em; background-color: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 4px 12px">⌘S</kbd></td></tr>
+<tr style="border-top: 1px solid rgba(var(--line),0.08)"><td style="padding: 16px 0">Copy the whole note</td><td style="padding: 16px 0 16px 16px; text-align: right; white-space: nowrap"><kbd style="font-family: inherit; font-size: 15px; font-weight: 600; letter-spacing: 0.04em; background-color: rgba(var(--line),0.07); border-radius: 999px; padding: 4px 12px">⇧⌘C</kbd></td></tr>
+<tr style="border-top: 1px solid rgba(var(--line),0.08)"><td style="padding: 16px 0">Clear the draft</td><td style="padding: 16px 0 16px 16px; text-align: right; white-space: nowrap"><kbd style="font-family: inherit; font-size: 15px; font-weight: 600; letter-spacing: 0.04em; background-color: rgba(var(--line),0.07); border-radius: 999px; padding: 4px 12px">⇧⌘⌫</kbd></td></tr>
+<tr style="border-top: 1px solid rgba(var(--line),0.08)"><td style="padding: 16px 0">Undo / redo</td><td style="padding: 16px 0 16px 16px; text-align: right; white-space: nowrap"><kbd style="font-family: inherit; font-size: 15px; font-weight: 600; letter-spacing: 0.04em; background-color: rgba(var(--line),0.07); border-radius: 999px; padding: 4px 12px">⌘Z</kbd> <kbd style="font-family: inherit; font-size: 15px; font-weight: 600; letter-spacing: 0.04em; background-color: rgba(var(--line),0.07); border-radius: 999px; padding: 4px 12px">⇧⌘Z</kbd></td></tr>
+<tr style="border-top: 1px solid rgba(var(--line),0.08)"><td style="padding: 16px 0">Pin or unpin the window</td><td style="padding: 16px 0 16px 16px; text-align: right; white-space: nowrap"><kbd style="font-family: inherit; font-size: 15px; font-weight: 600; letter-spacing: 0.04em; background-color: rgba(var(--line),0.07); border-radius: 999px; padding: 4px 12px">⌘P</kbd></td></tr>
+<tr style="border-top: 1px solid rgba(var(--line),0.08)"><td style="padding: 16px 0">Open Settings</td><td style="padding: 16px 0 16px 16px; text-align: right; white-space: nowrap"><kbd style="font-family: inherit; font-size: 15px; font-weight: 600; letter-spacing: 0.04em; background-color: rgba(var(--line),0.07); border-radius: 999px; padding: 4px 12px">⌘,</kbd></td></tr>
+<tr style="border-top: 1px solid rgba(var(--line),0.08)"><td style="padding: 16px 0">Quit</td><td style="padding: 16px 0 16px 16px; text-align: right; white-space: nowrap"><kbd style="font-family: inherit; font-size: 15px; font-weight: 600; letter-spacing: 0.04em; background-color: rgba(var(--line),0.07); border-radius: 999px; padding: 4px 12px">⌘Q</kbd></td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<!-- Accessibility (dark band) -->
+<section id="accessibility" class="jd-band" style="padding: clamp(80px, 10vw, 144px) clamp(20px, 4vw, 48px)">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: clamp(40px, 5vw, 64px)">
+<div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
+<p style="margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text)">Accessibility</p>
+<h2 style="margin: 0; max-width: 14ch; font-size: clamp(40px, 6vw, 80px); line-height: 1.04; font-weight: 600; letter-spacing: -0.035em; text-wrap: balance">Made for VoiceOver.</h2>
+<p style="margin: 0; max-width: 36em; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.45; color: var(--muted); text-wrap: pretty">Press VO+M to reach the menu bar and choose JotDown, or use the popup shortcut. Type your note, press ⌘S, and you’ll hear “Saved to …”, or what went wrong.</p>
+</div>
+<ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 40px 48px">
+<li style="display: flex; flex-direction: column; gap: 8px; padding-top: 20px; border-top: 1px solid rgba(var(--line),0.16)">
+<h3 style="margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -0.01em">Everything is named.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">The menu bar item, buttons and controls, with their keyboard shortcuts.</p>
+</li>
+<li style="display: flex; flex-direction: column; gap: 8px; padding-top: 20px; border-top: 1px solid rgba(var(--line),0.16)">
+<h3 style="margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -0.01em">Focus where you need it.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">The cursor moves to the note when JotDown opens, and back after a message closes.</p>
+</li>
+<li style="display: flex; flex-direction: column; gap: 8px; padding-top: 20px; border-top: 1px solid rgba(var(--line),0.16)">
+<h3 style="margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -0.01em">Results, spoken.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">Sending, saving, warnings and failures are announced. Ordinary typing isn’t.</p>
+</li>
+<li style="display: flex; flex-direction: column; gap: 8px; padding-top: 20px; border-top: 1px solid rgba(var(--line),0.16)">
+<h3 style="margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -0.01em">The safe choice first.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">Messages are read with their buttons. When asked to confirm, you land on the safe option.</p>
+</li>
+<li style="display: flex; flex-direction: column; gap: 8px; padding-top: 20px; border-top: 1px solid rgba(var(--line),0.16)">
+<h3 style="margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -0.01em">Settings in words.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">Text size, popup sizes and hotkey recorders are described, and keys are read as “Command S”.</p>
+</li>
+<li style="display: flex; flex-direction: column; gap: 8px; padding-top: 20px; border-top: 1px solid rgba(var(--line),0.16)">
+<h3 style="margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -0.01em">Reduce Transparency.</h3>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: var(--muted)">The editor’s toolbar controls get a solid fill instead of glass.</p>
+</li>
+</ul>
+</div>
+</section>
+
+<!-- Setup and upkeep -->
+<section id="setup-guide" style="padding: clamp(72px, 9vw, 128px) clamp(20px, 4vw, 48px)">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: clamp(40px, 5vw, 64px)">
+<div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
+<p style="margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text)">Setup</p>
+<h2 style="margin: 0; max-width: 16ch; font-size: clamp(36px, 5vw, 64px); line-height: 1.06; font-weight: 600; letter-spacing: -0.03em; text-wrap: balance">Ready in four steps.</h2>
+<p style="margin: 0; max-width: 36em; font-size: clamp(17px, 1.5vw, 21px); line-height: 1.45; color: var(--muted); text-wrap: pretty">The welcome guide sets up permissions, the shortcut, hotkeys and launch at login. Open it again any time from the Help menu.</p>
+</div>
+<ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 20px">
+<li style="display: flex; flex-direction: column; gap: 12px; padding: clamp(22px, 3.5vw, 32px); border-radius: clamp(18px, 2.4vw, 28px); background-color: var(--tile)">
+<span style="display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 14px; background-color: var(--accent)"><img class="jd-icon" src="./assets/icons/text.and.command.macwindow.svg" alt="" style="width: 28px; height: 28px"></span>
+<h3 style="margin: 6px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em">Permissions page</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: var(--muted)">See and fix what JotDown may control.</p>
+</li>
+<li style="display: flex; flex-direction: column; gap: 12px; padding: clamp(22px, 3.5vw, 32px); border-radius: clamp(18px, 2.4vw, 28px); background-color: var(--tile)">
+<span style="display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 14px; background-color: var(--accent)"><img class="jd-icon" src="./assets/icons/keyboard.svg" alt="" style="width: 28px; height: 28px"></span>
+<h3 style="margin: 6px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em">Your hotkeys</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: var(--muted)">Record new shortcuts for the popup and the window.</p>
+</li>
+<li style="display: flex; flex-direction: column; gap: 12px; padding: clamp(22px, 3.5vw, 32px); border-radius: clamp(18px, 2.4vw, 28px); background-color: var(--tile)">
+<span style="display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 14px; background-color: var(--accent)"><img class="jd-icon" src="./assets/icons/macwindow.on.rectangle.svg" alt="" style="width: 28px; height: 28px"></span>
+<h3 style="margin: 6px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em">Launch at login</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: var(--muted)">Waiting in your menu bar as soon as your Mac starts.</p>
+</li>
+<li style="display: flex; flex-direction: column; gap: 12px; padding: clamp(22px, 3.5vw, 32px); border-radius: clamp(18px, 2.4vw, 28px); background-color: var(--tile)">
+<span style="display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 14px; background-color: var(--accent)"><img class="jd-icon" src="./assets/icons/numbers.rectangle.svg" alt="" style="width: 28px; height: 28px"></span>
+<h3 style="margin: 6px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em">Automatic updates</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: var(--muted)">Stay current, or check whenever you like.</p>
+</li>
+</ul>
+</div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" class="jd-faq" style="background-color: var(--bg-alt); padding: clamp(72px, 9vw, 128px) clamp(20px, 4vw, 48px)">
+<div style="max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: clamp(32px, 4vw, 48px)">
+<div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px">
+<p style="margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text)">FAQ</p>
+<h2 style="margin: 0; font-size: clamp(36px, 5vw, 64px); line-height: 1.06; font-weight: 600; letter-spacing: -0.03em">Good to know.</h2>
+</div>
+<div style="display: flex; flex-direction: column; border-top: 1px solid rgba(var(--line),0.12)">
+<details open style="border-bottom: 1px solid rgba(var(--line),0.12)">
+<summary style="display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; font-size: 19px; font-weight: 600; letter-spacing: -0.01em">Where are my notes saved?<span class="jd-plus" aria-hidden="true" style="flex: none; font-size: 26px; font-weight: 300; color: var(--muted)">+</span></summary>
+<p style="margin: 0 0 24px; max-width: 40em; font-size: 17px; line-height: 1.55; color: var(--muted)">In a folder named JotDown in Apple Notes, in your iCloud account if you have one.</p>
+</details>
+<details style="border-bottom: 1px solid rgba(var(--line),0.12)">
+<summary style="display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; font-size: 19px; font-weight: 600; letter-spacing: -0.01em">Why does JotDown ask to control Notes?<span class="jd-plus" aria-hidden="true" style="flex: none; font-size: 26px; font-weight: 300; color: var(--muted)">+</span></summary>
+<p style="margin: 0 0 24px; max-width: 40em; font-size: 17px; line-height: 1.55; color: var(--muted)">It needs permission to save notes. macOS asks the first time you save. If you declined, allow it in System Settings → Privacy &amp; Security → Automation, or from JotDown’s Permissions page.</p>
+</details>
+<details style="border-bottom: 1px solid rgba(var(--line),0.12)">
+<summary style="display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; font-size: 19px; font-weight: 600; letter-spacing: -0.01em">Do I need the Shortcut?<span class="jd-plus" aria-hidden="true" style="flex: none; font-size: 26px; font-weight: 300; color: var(--muted)">+</span></summary>
+<p style="margin: 0 0 24px; max-width: 40em; font-size: 17px; line-height: 1.55; color: var(--muted)">No. Without it, JotDown saves with AppleScript and Apple Notes opens in the background. With it, notes are saved quietly. If the shortcut fails, the note is saved directly.</p>
+</details>
+<details style="border-bottom: 1px solid rgba(var(--line),0.12)">
+<summary style="display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; font-size: 19px; font-weight: 600; letter-spacing: -0.01em">Can I send notes somewhere else?<span class="jd-plus" aria-hidden="true" style="flex: none; font-size: 26px; font-weight: 300; color: var(--muted)">+</span></summary>
+<p style="margin: 0 0 24px; max-width: 40em; font-size: 17px; line-height: 1.55; color: var(--muted)">Yes. Edit the shortcut to do anything with your note’s text. Just keep its name, “JotDown Send to Notes”, because that’s how JotDown finds it.</p>
+</details>
+<details style="border-bottom: 1px solid rgba(var(--line),0.12)">
+<summary style="display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; font-size: 19px; font-weight: 600; letter-spacing: -0.01em">What happens if a save fails?<span class="jd-plus" aria-hidden="true" style="flex: none; font-size: 26px; font-weight: 300; color: var(--muted)">+</span></summary>
+<p style="margin: 0 0 24px; max-width: 40em; font-size: 17px; line-height: 1.55; color: var(--muted)">Your draft is kept. A message explains what to fix, with a button to do it.</p>
+</details>
+<details style="border-bottom: 1px solid rgba(var(--line),0.12)">
+<summary style="display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; font-size: 19px; font-weight: 600; letter-spacing: -0.01em">What do I need?<span class="jd-plus" aria-hidden="true" style="flex: none; font-size: 26px; font-weight: 300; color: var(--muted)">+</span></summary>
+<p style="margin: 0 0 24px; max-width: 40em; font-size: 17px; line-height: 1.55; color: var(--muted)">A Mac with macOS 14.0 or later, and Apple Notes.</p>
+</details>
+</div>
+</div>
+</section>
+
+<!-- Closing call to action (dark band) -->
+<section class="jd-band" style="padding: clamp(88px, 11vw, 160px) clamp(20px, 4vw, 48px); text-align: center">
+<div style="max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 20px">
+<img src="./assets/AppIcon.png" alt="" style="width: 88px; height: 88px">
+<h2 style="margin: 8px 0 0; max-width: 14ch; font-size: clamp(40px, 6vw, 80px); line-height: 1.04; font-weight: 600; letter-spacing: -0.035em; text-wrap: balance">Your next thought, one shortcut away.</h2>
+<p style="margin: 0; font-size: clamp(17px, 1.5vw, 21px); color: var(--muted)">JotDown 2.0 for macOS 14.0 or later.</p>
+<a class="shift-btn-style jd-yellow" href="https://rishisstore.gumroad.com/l/jotdown" style="display: flex; align-items: center; min-height: 52px; margin-top: 12px; padding: 0 26px; border-radius: 999px; font-size: 17px; font-weight: 600; text-decoration: none; background-color: var(--accent); color: var(--accent-ink); --ic: 18px">
+<img class="button-left-icon" src="./assets/icons/apple.logo.svg" alt="">
+<span class="button-text">Download for Mac</span>
+<img class="button-right-icon" src="./assets/icons/arrow.right.svg" alt="">
+</a>
+</div>
+</section>
+</main>
+
+<!-- Footer -->
+<footer style="background-color: var(--bg-alt); padding: 48px clamp(20px, 4vw, 48px) 32px; font-size: 13px; color: var(--muted)">
+<div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 32px 48px">
+<div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px; max-width: 320px">
+<div style="display: flex; align-items: center; gap: 10px; color: var(--text)"><img src="./assets/AppIcon.png" alt="" style="width: 28px; height: 28px"><span style="font-size: 17px; font-weight: 600">JotDown</span></div>
+<p style="margin: 0; line-height: 1.5">A menu bar app for macOS that saves quick notes to Apple Notes. Made by Rishi Singh.</p>
+</div>
+<nav aria-label="Product" style="display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text)">Product</p>
+<a class="jd-link" href="#capture" style="color: var(--muted)">Features</a>
+<a class="jd-link" href="#shortcuts" style="color: var(--muted)">Keyboard shortcuts</a>
+<a class="jd-link" href="#accessibility" style="color: var(--muted)">Accessibility</a>
+<a class="jd-link" href="#faq" style="color: var(--muted)">FAQ</a>
+</nav>
+<nav aria-label="Support" style="display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text)">Support</p>
+<a class="jd-link" href="mailto:email@rishisingh.in" style="color: var(--muted)">Contact</a>
+<a class="jd-link" href="./privacy-policy.html" style="color: var(--muted)">Privacy Policy</a>
+<a class="jd-link" href="https://github.com/rishi-singh26/JotDown" style="color: var(--muted)">GitHub</a>
+</nav>
+</div>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-top: 20px; border-top: 1px solid rgba(var(--line),0.1)">
+<p style="margin: 0">© 2025-2026 JotDown. All rights reserved.</p>
+<p style="margin: 0">Apple Notes is a trademark of Apple Inc. JotDown is not affiliated with Apple.</p>
+</div>
+</div>
+</footer>
+</div>
+<script>
+  // Header shadow once the page has scrolled.
+  (function () {
+    var header = document.querySelector('.site-header');
+    if (!header) return;
+    function update() { header.classList.toggle('scrolled', window.scrollY > 0); }
+    window.addEventListener('scroll', update, { passive: true });
+    update();
+  })();
+
+  // Video thumbnails: clicking swaps the poster for a playing <video>.
+  // Without JavaScript the link simply opens the .mp4 file.
+  document.querySelectorAll('a[data-video]').forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      event.preventDefault();
+      var frame = link.hasAttribute('data-video-frame') ? link : link.querySelector('[data-video-frame]');
+      if (!frame || frame.querySelector('video')) return;
+      var poster = frame.querySelector('img');
+      var video = document.createElement('video');
+      video.src = link.getAttribute('data-video');
+      if (poster) video.poster = poster.getAttribute('src');
+      video.controls = true;
+      video.autoplay = true;
+      video.playsInline = true;
+      frame.replaceChildren(video);
+      link.removeAttribute('href');
+      video.play().catch(function () {});
+    });
+  });
+</script>
+</body>
+</html>
