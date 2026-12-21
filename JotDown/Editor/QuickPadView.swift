@@ -57,7 +57,7 @@ struct QuickPadView: View {
     }
 
     private var isNoteEmpty: Bool {
-        settings.noteText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        NoteEditorModel.isBlank(settings.noteText)
     }
 
     private var sendPhase: SendButton.Phase {
@@ -223,7 +223,7 @@ struct QuickPadView: View {
     // MARK: - Editor
     private func editor(topInset: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
-            NoteTextView(text: $settings.noteText, fontSize: settings.fontSize, monospaced: settings.monospaced, topInset: topInset, placeholder: placeholder)
+            NoteTextView(text: $settings.noteText, fontSize: settings.fontSize, monospaced: settings.monospaced, topInset: topInset, placeholder: placeholder, draftGeneration: { [model] in model.draftGeneration })
             if settings.noteText.isEmpty {
                 Text(placeholder)
                     .font(.system(size: settings.fontSize))
