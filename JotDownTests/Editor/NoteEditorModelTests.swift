@@ -321,6 +321,47 @@ final class NoteEditorModelTests: XCTestCase {
         XCTAssertEqual(NoteEditorModel.wordCount(of: " one  two\nthree\t"), 3)
     }
 
+    func testWordCountKnowsUnicodeSpaces() {
+        XCTAssertEqual(NoteEditorModel.wordCount(of: "a\u{00A0}b\u{2028}c\u{3000}d\r\ne"), 5)
+        XCTAssertTrue(NoteEditorModel.isBlank("\u{00A0}\u{2029} "))
+        XCTAssertFalse(NoteEditorModel.isBlank(" 😀 "))
+    }
+
+    func testSendingAndClearingStartANewDraftButAFailureDoesNot() async {
+        settings.noteText = "keep"
+        runner.handler = { _ in throw ScriptError.failed("x") }
+        await model.save()
+        XCTAssertEqual(model.draftGeneration, 0)
+
+        runner.handler = { _ in }
+        await model.save()
+        XCTAssertEqual(model.draftGeneration, 1)
+
+        settings.noteText = "more"
+        model.clearDraft()
+        XCTAssertEqual(model.draftGeneration, 2)
+    }
+
+    func testEditingTheSentTextDuringASendKeepsTheHistory() async {
+        settings.noteText = "first"
+        runner.handler = { [settings] _ in
+            await MainActor.run { settings.noteText = "First" }
+        }
+        await model.save()
+
+        XCTAssertEqual(settings.noteText, "First")
+        XCTAssertEqual(model.draftGeneration, 0)
+    }
+
+    func testTypingOnDoesNotPublishTheSameStatusAgain() {
+        model.textDidChange(to: "a")
+        var publishes = 0
+        let watching = model.objectWillChange.sink { publishes += 1 }
+        model.textDidChange(to: "ab")
+        XCTAssertEqual(publishes, 0)
+        watching.cancel()
+    }
+
     func testCountSummary() {
         XCTAssertEqual(NoteEditorModel.countSummary(of: ""), "0 words")
         XCTAssertEqual(NoteEditorModel.countSummary(of: "a"), "1 word · 1 character")

@@ -55,6 +55,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     func showPopover() {
         guard !popover.isShown, let button = statusItem.button else { return }
         applySize()
+        NoteNSTextView.prepareEditor(in: popover.contentViewController?.view)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         NSApp.activate(ignoringOtherApps: true)
     }

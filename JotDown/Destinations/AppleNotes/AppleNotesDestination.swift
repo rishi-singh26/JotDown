@@ -160,7 +160,10 @@ final class AppleNotesDestination: NoteDestination {
 
     // MARK: - Save to Apple Notes with AppleScript
     private func saveWithAppleScript(_ note: Note) async throws {
-        let body = "<div>\(AppleNotesHTML.convert(note.text, useMonoSpaced: note.monospaced))</div>"
+        // A long note takes a while to convert, which must not hold up the editor
+        let body = await Task.detached(priority: .userInitiated) {
+            "<div>\(AppleNotesHTML.convert(note.text, useMonoSpaced: note.monospaced))</div>"
+        }.value
         try await runner.run(Self.notesScript, arguments: [AppConstants.appName], input: body)
     }
 

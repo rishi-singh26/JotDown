@@ -5,7 +5,7 @@ import SwiftUI
 /// Runs the editor's text view and coordinator without a window
 @MainActor
 final class NoteTextViewTests: XCTestCase {
-    private final class Box { var text: String; init(_ text: String) { self.text = text } }
+    private final class Box { var text: String; var generation = 0; init(_ text: String) { self.text = text } }
 
     private struct Editor {
         let view: NoteNSTextView
@@ -15,23 +15,24 @@ final class NoteTextViewTests: XCTestCase {
 
     private func makeEditor(_ text: String) -> Editor {
         let box = Box(text)
-        let parent = NoteTextView(text: Binding(get: { box.text }, set: { box.text = $0 }), fontSize: 15, monospaced: false)
+        var parent = NoteTextView(text: Binding(get: { box.text }, set: { box.text = $0 }), fontSize: 15, monospaced: false)
+        parent.draftGeneration = { box.generation }
         let coordinator = parent.makeCoordinator()
         let view = NoteNSTextView(frame: NSRect(x: 0, y: 0, width: 300, height: 200))
         view.isRichText = false
         view.allowsUndo = true
         view.delegate = coordinator
-        coordinator.isUpdating = true
-        view.string = text
-        coordinator.restyle(view)
-        coordinator.isUpdating = false
+        coordinator.load(view)
+        coordinator.undoManager.disableUndoRegistration()
+        // Tests have no events to group undo steps by, so `event` does it
+        coordinator.undoManager.groupsByEvent = false
         return Editor(view: view, coordinator: coordinator, box: box)
     }
 
     /// Every character has the look a full restyle would give it
     private func assertFullyStyled(_ view: NSTextView, file: StaticString = #filePath, line: UInt = #line) {
         guard let storage = view.textStorage else { return XCTFail("No text storage", file: file, line: line) }
-        let layout = NoteTextStyler.titleLayout(in: view.string)
+        let layout = NoteTextStyler.titleLayout(in: view.string as NSString)
         let titleFont = NoteTextStyler.titleAttributes(size: 15, monospaced: false)[.font] as? NSFont
         let bodyFont = NoteTextStyler.bodyAttributes(size: 15, monospaced: false)[.font] as? NSFont
         for index in 0..<storage.length {
@@ -82,6 +83,199 @@ final class NoteTextViewTests: XCTestCase {
         let editor = makeEditor("Title\nBody")
         editor.view.insertText("New title\nNew body", replacementRange: NSRange(location: 0, length: 10))
         assertFullyStyled(editor.view)
+    }
+
+    func testEditsInALongBodyLineStayStyled() {
+        let editor = makeEditor("Title\n" + String(repeating: "word ", count: 200))
+        editor.view.insertText("😀", replacementRange: NSRange(location: 500, length: 0))
+        editor.view.insertText("pasted\nlines", replacementRange: NSRange(location: 300, length: 4))
+        assertFullyStyled(editor.view)
+    }
+
+    // MARK: - Changes made in the other editor
+    /// One step of the undo history, as one event is in the app
+    private func event(_ editor: Editor, _ action: () -> Void) {
+        editor.coordinator.undoManager.beginUndoGrouping()
+        action()
+        editor.coordinator.undoManager.endUndoGrouping()
+    }
+
+    private func type(_ text: String, in editor: Editor) {
+        event(editor) { editor.view.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0)) }
+    }
+
+    private func makeUndoableEditor(_ text: String) -> Editor {
+        let editor = makeEditor(text)
+        editor.coordinator.undoManager.enableUndoRegistration()
+        return editor
+    }
+
+    private func changeElsewhere(_ editor: Editor, to text: String) {
+        editor.box.text = text
+        editor.coordinator.update(editor.view, evenIfHidden: true)
+    }
+
+    func testAChangeElsewhereIsUndoneFirstAndKeepsTheHistory() {
+        let editor = makeUndoableEditor("Title\n")
+        XCTAssertTrue(editor.view.undoManager === editor.coordinator.undoManager)
+        type("mine", in: editor)
+        changeElsewhere(editor, to: "Title\nmine, theirs")
+        XCTAssertEqual(editor.view.string, "Title\nmine, theirs")
+        assertFullyStyled(editor.view)
+
+        editor.coordinator.undoManager.undo()
+        XCTAssertEqual(editor.view.string, "Title\nmine")
+        XCTAssertEqual(editor.box.text, "Title\nmine")
+
+        editor.coordinator.undoManager.undo()
+        XCTAssertEqual(editor.view.string, "Title\n")
+        XCTAssertEqual(editor.box.text, "Title\n")
+        assertFullyStyled(editor.view)
+
+        editor.coordinator.undoManager.redo()
+        XCTAssertEqual(editor.box.text, "Title\nmine")
+    }
+
+    func testAChangeElsewhereIsAStepOfItsOwn() {
+        let editor = makeUndoableEditor("start")
+        editor.coordinator.undoManager.groupsByEvent = true
+        editor.box.text = "start, theirs"
+        editor.coordinator.update(editor.view, evenIfHidden: true)
+
+        // Nothing is left open for the next typing to join
+        XCTAssertEqual(editor.coordinator.undoManager.groupingLevel, 0)
+        XCTAssertTrue(editor.coordinator.undoManager.groupsByEvent)
+    }
+
+    func testARunOfChangesElsewhereIsOneStep() {
+        let editor = makeUndoableEditor("Title\n")
+        type("mine ", in: editor)
+        for end in 1...11 {
+            changeElsewhere(editor, to: "Title\nmine " + "hello world".prefix(end))
+        }
+
+        editor.coordinator.undoManager.undo()
+        XCTAssertEqual(editor.box.text, "Title\nmine ")
+        editor.coordinator.undoManager.redo()
+        XCTAssertEqual(editor.box.text, "Title\nmine hello world")
+        assertFullyStyled(editor.view)
+        editor.coordinator.undoManager.undo()
+        editor.coordinator.undoManager.undo()
+        XCTAssertEqual(editor.box.text, "Title\n")
+    }
+
+    func testTypingHereEndsTheRun() {
+        let editor = makeUndoableEditor("a")
+        changeElsewhere(editor, to: "a b")
+        type(" c", in: editor)
+        changeElsewhere(editor, to: "a b c d")
+
+        for expected in ["a b c", "a b", "a"] {
+            editor.coordinator.undoManager.undo()
+            XCTAssertEqual(editor.box.text, expected)
+        }
+    }
+
+    func testChangesWhichCancelOutLeaveNothingToUndo() {
+        let editor = makeUndoableEditor("a")
+        changeElsewhere(editor, to: "ab")
+        changeElsewhere(editor, to: "a")
+        XCTAssertFalse(editor.coordinator.undoManager.canUndo)
+    }
+
+    func testTheCaretKeepsItsPlaceBetweenTwoChanges() {
+        let editor = makeEditor("Title\nfirst line\nlast line")
+        editor.view.setSelectedRange(NSRange(location: 11, length: 0)) // after "first"
+        changeElsewhere(editor, to: "A Title\nfirst line\nlast line!")
+        XCTAssertEqual(editor.view.selectedRange(), NSRange(location: 13, length: 0))
+    }
+
+    // MARK: - The draft changing during composition
+    private func compose(_ text: String, in editor: Editor) {
+        editor.view.setMarkedText(text, selectedRange: NSRange(location: (text as NSString).length, length: 0), replacementRange: NSRange(location: NSNotFound, length: 0))
+    }
+
+    func testComposingThroughASendDoesNotBringTheNoteBack() {
+        let editor = makeEditor("sent ")
+        compose("にほん", in: editor)
+        editor.box.text = ""
+        editor.box.generation += 1
+        editor.coordinator.update(editor.view)
+
+        editor.view.commitComposition()
+
+        XCTAssertEqual(editor.box.text, "にほん")
+        XCTAssertEqual(editor.view.string, "にほん")
+        assertFullyStyled(editor.view)
+    }
+
+    func testComposingKeepsWhatWasTypedElsewhereMeanwhile() {
+        let editor = makeEditor("Hi ")
+        compose("にほん", in: editor)
+        editor.box.text = "Oh, Hi "
+        editor.coordinator.update(editor.view, evenIfHidden: true)
+
+        editor.view.commitComposition()
+
+        XCTAssertEqual(editor.box.text, "Oh, Hi にほん")
+        XCTAssertEqual(editor.view.string, "Oh, Hi にほん")
+    }
+
+    func testComposingStaysInPlaceBetweenTwoChanges() {
+        let editor = makeEditor("Title\nfirst line\nlast line")
+        editor.view.setSelectedRange(NSRange(location: 11, length: 0))
+        compose("にほん", in: editor)
+        editor.box.text = "A Title\nfirst line\nlast line!"
+
+        editor.view.commitComposition()
+
+        XCTAssertEqual(editor.box.text, "A Title\nfirstにほん line\nlast line!")
+    }
+
+    func testTheCaretStaysWithItsTextThroughAChangeElsewhere() {
+        let editor = makeUndoableEditor("Title\nBody")
+        editor.view.setSelectedRange(NSRange(location: 8, length: 0))
+        changeElsewhere(editor, to: "A Title\nBody")
+        XCTAssertEqual(editor.view.selectedRange().location, 10)
+        changeElsewhere(editor, to: "A Title\nBody and more")
+        XCTAssertEqual(editor.view.selectedRange().location, 10)
+        assertFullyStyled(editor.view)
+    }
+
+    func testAHiddenEditorWaitsUntilItIsShown() {
+        let editor = makeEditor("Old")
+        editor.box.text = "New"
+        editor.coordinator.update(editor.view)
+        XCTAssertEqual(editor.view.string, "Old")
+
+        editor.coordinator.update(editor.view, evenIfHidden: true)
+        XCTAssertEqual(editor.view.string, "New")
+    }
+
+    func testSendingOrClearingEndsTheHistory() {
+        let editor = makeUndoableEditor("")
+        type("sent", in: editor)
+        XCTAssertTrue(editor.coordinator.undoManager.canUndo)
+
+        editor.box.text = ""
+        editor.box.generation += 1
+        // Even while hidden
+        editor.coordinator.update(editor.view)
+
+        XCTAssertEqual(editor.view.string, "")
+        XCTAssertFalse(editor.coordinator.undoManager.canUndo)
+    }
+
+    func testAChangeNeverCutsACharacterInTwo() throws {
+        // The two emoji share their first UTF-16 unit, and the accented letters their base
+        for (old, new) in [("a😀b", "a😁b"), ("e\u{301}x", "e\u{300}x"), ("👨‍👩‍👧", "👨‍👩‍👦"), ("ab", "ab\u{301}")] {
+            let a = old as NSString, b = new as NSString
+            let change = try XCTUnwrap(TextChange(from: a, to: b))
+            XCTAssertEqual(a.rangeOfComposedCharacterSequences(for: change.oldRange), change.oldRange, old)
+            XCTAssertEqual(b.rangeOfComposedCharacterSequences(for: change.newRange), change.newRange, new)
+            XCTAssertEqual(a.replacingCharacters(in: change.oldRange, with: b.substring(with: change.newRange)), new)
+        }
+        XCTAssertNil(TextChange(from: "same", to: "same"))
     }
 
     // MARK: - Composition
@@ -160,8 +354,12 @@ final class NoteTextViewTests: XCTestCase {
         window.makeFirstResponder(other)
         defer { window.close() }
 
+        var shown = 0
+        editor.view.onShow = { shown += 1 }
+
         XCTAssertTrue(NoteNSTextView.focusEditor(in: window))
         XCTAssertTrue(window.firstResponder === editor.view)
+        XCTAssertGreaterThanOrEqual(shown, 1, "Focusing brings the editor up to date")
     }
 
     func testFocusNeedsAnEditor() {

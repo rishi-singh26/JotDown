@@ -14,6 +14,8 @@ final class NoteEditorModel: ObservableObject {
     @Published private(set) var isSaving = false
     /// Set while something needs the user's attention before the draft can be sent
     @Published private(set) var banner: EditorBanner?
+    /// Goes up when the draft is sent or cleared, so the editors forget their undo history
+    @Published private(set) var draftGeneration = 0
 
     private let settings: SettingsStore
     private let destinations: DestinationRegistry
@@ -123,8 +125,11 @@ final class NoteEditorModel: ObservableObject {
             } else {
                 show(.saved(destination: destination.displayLocation))
             }
-            let remaining = Self.remainingText(afterSaving: snapshot, from: settings.noteText)
+            let current = settings.noteText
+            let remaining = Self.remainingText(afterSaving: snapshot, from: current)
             textAfterSave = remaining
+            // A draft whose sent text was edited meanwhile is kept whole, and so is its undo history
+            if current.hasPrefix(snapshot) { draftGeneration += 1 }
             settings.noteText = remaining
             isSaving = false
         } catch DestinationError.actionRequired(let recovery) {
@@ -163,18 +168,19 @@ final class NoteEditorModel: ObservableObject {
     // MARK: - Editing
     func textDidChange(to text: String) {
         // A question about the draft is about the text as it was asked; typing withdraws it
-        if banner?.kind == .confirm || (banner != nil && isBlank(text)) { banner = nil }
+        if banner?.kind == .confirm || (banner != nil && Self.isBlank(text)) { banner = nil }
         guard !isSaving else { return }
         // Clearing the editor after a save must not replace the "Saved" message
         if resetTask != nil && (text.isEmpty || text == textAfterSave) { return }
 
         resetTask?.cancel()
         resetTask = nil
-        status = idleStatus(for: text)
+        let idle = idleStatus(for: text)
+        if status != idle { status = idle }
     }
 
     func copyNote() {
-        guard !isBlank(settings.noteText) else { return }
+        guard !Self.isBlank(settings.noteText) else { return }
         pasteboard.clearContents()
         pasteboard.setString(settings.noteText, forType: .string)
         announcer.announce(AccessibilityText.copied)
@@ -182,7 +188,7 @@ final class NoteEditorModel: ObservableObject {
 
     /// Asks inline, because an alert would close the popover
     func requestClearDraft() {
-        guard !isSaving, !isBlank(settings.noteText) else { return }
+        guard !isSaving, !Self.isBlank(settings.noteText) else { return }
         present(EditorBanner(
             kind: .confirm,
             title: "Clear this draft?",
@@ -200,6 +206,7 @@ final class NoteEditorModel: ObservableObject {
         resetTask?.cancel()
         resetTask = nil
         textAfterSave = nil
+        draftGeneration += 1
         settings.noteText = ""
         status = .readyToWrite
         announcer.announce(AccessibilityText.draftCleared)
@@ -238,18 +245,26 @@ final class NoteEditorModel: ObservableObject {
     }
 
     private func idleStatus(for text: String) -> StatusMessage {
-        Self.wordCount(of: text) == 0 ? .readyToWrite : .typing
-    }
-
-    private func isBlank(_ text: String) -> Bool {
-        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        Self.isBlank(text) ? .readyToWrite : .typing
     }
 
     // MARK: - Rules
+    /// Stops at the first character which is not white space
+    static func isBlank(_ text: String) -> Bool {
+        let spaces = CharacterSet.whitespacesAndNewlines
+        return !text.unicodeScalars.contains { !spaces.contains($0) }
+    }
+
     static func wordCount(of text: String) -> Int {
-        text.components(separatedBy: .whitespacesAndNewlines)
-            .filter { !$0.isEmpty }
-            .count
+        let spaces = CharacterSet.whitespacesAndNewlines
+        var count = 0
+        var inWord = false
+        for scalar in text.unicodeScalars {
+            let isSpace = spaces.contains(scalar)
+            if !isSpace, !inWord { count += 1 }
+            inWord = !isSpace
+        }
+        return count
     }
 
     static func characterCount(of text: String) -> Int {

@@ -52,12 +52,16 @@ final class NoteTextStylerTests: XCTestCase {
 
 final class NoteTextStylerDirtyRangeTests: XCTestCase {
     private func dirty(_ edit: NSRange, in text: String) -> String {
-        let range = NoteTextStyler.dirtyRange(edit: edit, in: text)
+        let range = NoteTextStyler.dirtyRange(edit: edit, in: text as NSString)
         return (text as NSString).substring(with: range)
     }
 
-    func testEditInABodyParagraphOnlyDirtiesThatParagraph() {
-        XCTAssertEqual(dirty(NSRange(location: 8, length: 1), in: "Title\nBody one\nBody two"), "Body one\n")
+    func testEditInTheBodyOnlyDirtiesTheNewText() {
+        XCTAssertEqual(dirty(NSRange(location: 8, length: 1), in: "Title\nBody one\nBody two"), "d")
+    }
+
+    func testEditCuttingAnEmojiTakesAllOfIt() {
+        XCTAssertEqual(dirty(NSRange(location: 3, length: 1), in: "T\n😀"), "😀")
     }
 
     func testEditInTheTitleAlsoDirtiesTheNextParagraph() {
@@ -65,11 +69,11 @@ final class NoteTextStylerDirtyRangeTests: XCTestCase {
     }
 
     func testEditSpanningParagraphsCoversThemAll() {
-        XCTAssertEqual(dirty(NSRange(location: 8, length: 10), in: "Title\nBody one\nBody two\nLast"), "Body one\nBody two\n")
+        XCTAssertEqual(dirty(NSRange(location: 8, length: 10), in: "Title\nBody one\nBody two\nLast"), "dy one\nBod")
     }
 
-    func testEditAtTheEndDirtiesTheLastParagraph() {
-        XCTAssertEqual(dirty(NSRange(location: 22, length: 1), in: "Title\nBody one\nBody two"), "Body two")
+    func testEditAtTheEndOfASingleLineTitleDirtiesIt() {
+        XCTAssertEqual(dirty(NSRange(location: 3, length: 0), in: "One"), "One")
     }
 
     func testOutOfRangeEditsAreClamped() {
