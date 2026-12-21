@@ -47,20 +47,27 @@ final class AccessibilityTextTests: XCTestCase {
         )
     }
 
-    func testABannerIsSpokenWithItsButtons() {
+    func testABannerIsSpokenAsItsTitleAndDetail() {
         XCTAssertEqual(
             AccessibilityText.spoken(banner: banner()),
-            "Couldn't save to Notes. Your draft is safe and still here. Buttons: Try Again."
+            "Couldn't save to Notes. Your draft is safe and still here."
         )
     }
 
-    func testTheSecondaryButtonComesFirst() {
-        XCTAssertTrue(AccessibilityText.spoken(banner: banner(secondary: "Cancel")).hasSuffix("Buttons: Cancel, Try Again."))
+    func testTheOutcomeIsSpokenFirst() {
+        var withOutcome = banner()
+        withOutcome.spokenPrefix = "Save failed"
+        XCTAssertEqual(
+            AccessibilityText.spoken(banner: withOutcome),
+            "Save failed. Couldn't save to Notes. Your draft is safe and still here."
+        )
     }
 
-    func testAPrefixIsSpokenFirst() {
-        let spoken = AccessibilityText.spoken(banner: banner(), prefix: "Save failed")
-        XCTAssertTrue(spoken.hasPrefix("Save failed. Couldn't save to Notes."))
+    func testTheFirstButtonSpeaksTheIssueBeforeItsOwnName() {
+        XCTAssertEqual(
+            AccessibilityText.firstButtonLabel(banner: banner(), title: "Try Again"),
+            "Couldn't save to Notes. Your draft is safe and still here. Try Again"
+        )
     }
 
     // MARK: - Smaller pieces
@@ -126,5 +133,16 @@ final class AccessibilityTextTests: XCTestCase {
         XCTAssertEqual(SendButton.accessibilityLabel(for: .idle), "Send")
         XCTAssertEqual(SendButton.accessibilityLabel(for: .sending), "Sending")
         XCTAssertEqual(SendButton.accessibilityLabel(for: .sent), "Sent")
+    }
+
+    func testTheFirstButtonIsTheSafeOneOfAQuestion() {
+        XCTAssertEqual(banner(secondary: "Cancel").firstButtonTitle, "Cancel")
+        XCTAssertTrue(banner(secondary: "Cancel").hasSecondary)
+        XCTAssertEqual(banner().firstButtonTitle, "Try Again")
+        XCTAssertFalse(banner().hasSecondary)
+    }
+
+    func testEachSegmentNamesItsSetting() {
+        XCTAssertEqual(SegmentedPill<Bool>.accessibilityLabel(setting: "Popup background", option: "Solid"), "Popup background, Solid")
     }
 }

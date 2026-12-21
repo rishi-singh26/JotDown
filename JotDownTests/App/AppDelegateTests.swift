@@ -90,6 +90,30 @@ final class AppDelegateTests: XCTestCase {
         XCTAssertEqual(label, "JotDown window")
     }
 
+    /// Windows are not brought to the front here, as that activates the app and upsets tests which watch for it
+    func testOnlyAWindowWithTheEditorCountsAsTheEditor() {
+        func window(with view: NSView) -> NSWindow {
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 100), styleMask: [.titled], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = view
+            return window
+        }
+        let withEditor = window(with: NoteNSTextView(frame: NSRect(x: 0, y: 0, width: 100, height: 50)))
+        let nested = NSView()
+        nested.addSubview(NoteNSTextView(frame: .zero))
+        let withNestedEditor = window(with: nested)
+        let without = window(with: NSView())
+
+        XCTAssertTrue(AppDelegate.isEditor(withEditor))
+        XCTAssertTrue(AppDelegate.isEditor(withNestedEditor))
+        XCTAssertFalse(AppDelegate.isEditor(without), "Settings, About and Welcome must not send the draft")
+        XCTAssertFalse(AppDelegate.isEditor(nil))
+    }
+
+    func testOtherMenuItemsStayEnabled() throws {
+        XCTAssertTrue(delegate.validateMenuItem(try item(titled: "Copy Note")))
+    }
+
     func testSendNoteOnAnEmptyNoteChangesNothing() {
         delegate.settings.noteText = ""
         delegate.sendNote()

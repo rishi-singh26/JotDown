@@ -43,12 +43,17 @@ enum AccessibilityText {
     static let noteLabel = "Note"
     static let noteHelp = "Command S sends the note. Shift Command C copies it. Shift Command Delete clears the draft."
 
-    /// What a banner says when it appears, with its buttons
-    static func spoken(banner: EditorBanner, prefix: String? = nil) -> String {
-        var actions = [banner.actionTitle]
-        if let secondary = banner.secondaryTitle { actions.insert(secondary, at: 0) }
-        let parts = [prefix, banner.title, banner.detail, "Buttons: " + actions.joined(separator: ", ")]
-        return parts.compactMap { $0 }.map { $0.trimmingCharacters(in: CharacterSet(charactersIn: ". ")) }.joined(separator: ". ") + "."
+    /// What a banner says: the outcome, then what happened. It is the label of the banner's first button,
+    /// because an announcement made as focus moves there is cut off by the button being read
+    static func spoken(banner: EditorBanner) -> String {
+        let parts = [banner.spokenPrefix, banner.title, banner.detail].compactMap { $0 }
+        return parts.map { $0.trimmingCharacters(in: CharacterSet(charactersIn: ". ")) }.joined(separator: ". ") + "."
+    }
+
+    /// The button which takes the focus when a banner appears: the issue first, then the button, so the
+    /// user hears what the button is for. VoiceOver reads a label before the role, which a hint is not
+    static func firstButtonLabel(banner: EditorBanner, title: String) -> String {
+        "\(spoken(banner: banner)) \(title)"
     }
 
     /// The status line and the count as one sentence

@@ -108,7 +108,8 @@ struct IconPillButton: View {
 }
 
 // MARK: - Controls
-/// Two or more choices in a capsule. VoiceOver sees a native picker
+/// Two or more choices in a capsule. VoiceOver sees a labelled group of buttons, each one named with the
+/// setting it belongs to, so the control is found and understood even when the group itself is skipped
 struct SegmentedPill<Value: Hashable>: View {
     let label: String
     @Binding var selection: Value
@@ -129,18 +130,19 @@ struct SegmentedPill<Value: Hashable>: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(Self.accessibilityLabel(setting: label, option: option.title))
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
         .padding(2)
         .background(Color.primary.opacity(0.06), in: Capsule())
-        .accessibilityRepresentation {
-            Picker(label, selection: $selection) {
-                ForEach(options.indices, id: \.self) { index in
-                    Text(options[index].title).tag(options[index].value)
-                }
-            }
-            .pickerStyle(.segmented)
-        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(label)
+    }
+
+    /// "Popup background, Solid": the setting first, so one button alone says what it changes
+    static func accessibilityLabel(setting: String, option: String) -> String {
+        "\(setting), \(option)"
     }
 }
 

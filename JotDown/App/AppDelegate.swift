@@ -10,7 +10,7 @@ import SwiftUI
 
 @main
 @MainActor
-class AppDelegate: NSObject, NSApplicationDelegate {
+class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     static func main() {
         let app = NSApplication.shared
         let delegate = AppDelegate()
@@ -79,6 +79,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.sendAction(#selector(NoteNSTextView.commitComposition), to: nil, from: nil)
         let editor = container.editor
         Task { await editor.save() }
+    }
+
+    /// ⌘S belongs to the editor: with Settings, About or Welcome in front it must not send the draft
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        guard menuItem.action == #selector(sendNote) else { return true }
+        return Self.isEditor(NSApp.keyWindow)
+    }
+
+    static func isEditor(_ window: NSWindow?) -> Bool {
+        window?.contentView?.firstDescendant(ofType: NoteNSTextView.self) != nil
     }
 
     @objc func clearDraft() {

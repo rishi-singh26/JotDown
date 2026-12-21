@@ -64,36 +64,32 @@ final class NoteEditorModelTests: XCTestCase {
         XCTAssertEqual(announcer.spoken, ["Nothing to save"])
     }
 
-    func testAFailureSpeaksTheOutcomeAndTheBannerOnce() async {
+    func testAFailureIsLeftToTheBannerToSpeak() async {
         runner.handler = { _ in throw ScriptError.failed("boom") }
         settings.noteText = "keep"
         await model.save()
-        XCTAssertEqual(announcer.spoken.count, 2)
-        XCTAssertEqual(announcer.spoken[0], "Sending to Notes…")
-        XCTAssertEqual(
-            announcer.spoken[1],
-            "Save failed. Couldn't save to Notes. Your draft is safe and still here. Buttons: Try Again."
-        )
+        XCTAssertEqual(announcer.spoken, ["Sending to Notes…"], "The banner takes the focus and reads itself")
+        let banner = try? XCTUnwrap(model.banner)
+        XCTAssertEqual(banner.map(AccessibilityText.spoken(banner:)), "Save failed. Couldn't save to Notes. Your draft is safe and still here.")
     }
 
-    func testATimeoutSpeaksTheOutcomeAndTheBannerOnce() async {
+    func testATimeoutIsLeftToTheBannerToSpeak() async {
         let fake = FakeDestination()
         fake.result = .failure(DestinationError.timedOut)
         model = makeModel(resetDelay: .seconds(60), destination: fake)
         settings.noteText = "keep"
         await model.save()
-        XCTAssertEqual(announcer.spoken.count, 2)
-        XCTAssertTrue(announcer.spoken[1].hasPrefix("Timed out. Fake took too long."))
+        XCTAssertEqual(announcer.spoken, ["Sending to Fake…"])
+        XCTAssertTrue(model.banner.map(AccessibilityText.spoken(banner:))?.hasPrefix("Timed out. Fake took too long.") == true)
     }
 
-    func testAMissingPermissionSpeaksWhatToFix() async {
+    func testAMissingPermissionIsLeftToTheBannerToSpeak() async {
         runner.handler = { _ in throw ScriptError.permissionDenied }
         let recovery = AppleNotesDestination.permissionRecovery(for: .notes)
         settings.noteText = "keep"
         await model.save()
-        XCTAssertEqual(announcer.spoken.count, 2)
-        XCTAssertTrue(announcer.spoken[1].hasPrefix("\(recovery.statusText). \(recovery.title)"), announcer.spoken[1])
-        XCTAssertTrue(announcer.spoken[1].hasSuffix("Buttons: Open Settings."))
+        XCTAssertEqual(announcer.spoken, ["Sending to Notes…"])
+        XCTAssertTrue(model.banner.map(AccessibilityText.spoken(banner:))?.hasPrefix("\(recovery.statusText). \(recovery.title)") == true)
     }
 
     func testCopyingIsSpoken() {
@@ -108,10 +104,11 @@ final class NoteEditorModelTests: XCTestCase {
         XCTAssertTrue(announcer.spoken.isEmpty)
     }
 
-    func testAskingToClearSpeaksTheQuestionAndItsButtons() {
+    func testAskingToClearLeavesTheQuestionToTheBanner() {
         settings.noteText = "draft"
         model.requestClearDraft()
-        XCTAssertEqual(announcer.spoken, ["Clear this draft?. This can't be undone. Buttons: Cancel, Clear."])
+        XCTAssertTrue(announcer.spoken.isEmpty)
+        XCTAssertEqual(model.banner.map(AccessibilityText.spoken(banner:)), "Clear this draft?. This can't be undone.")
     }
 
     func testClearingIsSpoken() {

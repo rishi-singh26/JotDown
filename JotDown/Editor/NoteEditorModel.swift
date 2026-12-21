@@ -207,10 +207,11 @@ final class NoteEditorModel: ObservableObject {
         banner = nil
     }
 
-    /// Shows a banner and says it, as focus stays in the editor
+    /// Shows a banner. It is not announced: the banner takes the VoiceOver focus and reads itself
     private func present(_ banner: EditorBanner, spokenPrefix: String? = nil) {
+        var banner = banner
+        banner.spokenPrefix = spokenPrefix
         self.banner = banner
-        announcer.announce(AccessibilityText.spoken(banner: banner, prefix: spokenPrefix))
     }
 
     private func show(_ message: StatusMessage, autoReset: Bool = true, announce: Bool = true) {

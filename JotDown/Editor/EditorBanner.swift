@@ -17,10 +17,18 @@ struct EditorBanner: Identifiable {
     let action: () -> Void
     var secondaryTitle: String?
     var secondaryAction: (() -> Void)?
+    /// The outcome which led to the banner, such as "Save failed", said before its title
+    var spokenPrefix: String?
+
+    /// The button VoiceOver lands on when the banner appears: the safe one of a question, not "Clear"
+    var firstButtonTitle: String { secondaryTitle ?? actionTitle }
+    var hasSecondary: Bool { secondaryTitle != nil && secondaryAction != nil }
 }
 
 struct EditorBannerView: View {
     let banner: EditorBanner
+    private enum BannerButton { case secondary, primary }
+    @AccessibilityFocusState private var focusedButton: BannerButton?
 
     private var tint: Color {
         switch banner.kind {
@@ -53,14 +61,31 @@ struct EditorBannerView: View {
             .accessibilityElement(children: .combine)
             .frame(maxWidth: .infinity, alignment: .leading)
             if let secondary = banner.secondaryTitle, let secondaryAction = banner.secondaryAction {
-                Button(secondary, action: secondaryAction).buttonStyle(PillButtonStyle())
+                Button(secondary, action: secondaryAction)
+                    .buttonStyle(PillButtonStyle())
+                    .accessibilityFocused($focusedButton, equals: .secondary)
+                    .accessibilityLabel(AccessibilityText.firstButtonLabel(banner: banner, title: secondary))
             }
-            Button(banner.actionTitle, action: banner.action).buttonStyle(PillButtonStyle())
+            Button(banner.actionTitle, action: banner.action)
+                .buttonStyle(PillButtonStyle())
+                .accessibilityFocused($focusedButton, equals: .primary)
+                .accessibilityLabel(banner.hasSecondary
+                    ? banner.actionTitle
+                    : AccessibilityText.firstButtonLabel(banner: banner, title: banner.actionTitle))
         }
         .padding(.vertical, 9)
         .padding(.leading, 11)
         .padding(.trailing, 10)
         .background(tint.opacity(0.11), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .accessibilityElement(children: .contain)
+        // Focus stays in the editor otherwise, and its text area keeps the VoiceOver cursor inside it,
+        // so the banner's buttons could not be reached
+        .onAppear { moveFocusToButtons() }
+        .onChange(of: banner.id) { _, _ in moveFocusToButtons() }
+    }
+
+    private func moveFocusToButtons() {
+        focusedButton = nil
+        DispatchQueue.main.async { focusedButton = banner.hasSecondary ? .secondary : .primary }
     }
 }
