@@ -1,286 +1,617 @@
 <!DOCTYPE html>
 <!--
   JotDown website: index.html
-  Exported from the "JotDown website refresh" design. Plain HTML, CSS and JS: no build step.
+  Plain HTML, CSS and JavaScript, no build step. Styles are in styles.css, behaviour in site.js.
+  The Content-Security-Policy allows no inline styles or scripts.
 
   Light and dark mode
   - Colours are CSS custom properties on .jd-root (the <html> element), set in styles.css.
-  - data-theme="auto" follows the visitor's system setting (prefers-color-scheme).
-    Set data-theme="light" or data-theme="dark" on <html> to force one mode.
-  - .jd-ic-onink / .jd-ic-text recolour the repo's SVG icons in dark mode.
-
-  Assets: paths match the repo's docs/assets folder (./assets/…).
+  - data-theme="auto" follows the visitor's system setting. "light" or "dark" forces one mode.
+  - .jd-band marks the black sections. .jd-ic-text and .jd-ic-onink recolour the SVG icons.
 -->
 <html lang="en" class="jd-root" data-theme="auto">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
     <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; script-src 'self'; font-src 'self' https://fonts.gstatic.com; img-src 'self'; media-src 'self'; frame-src 'self' https://docs.google.com/">
-    <title>JotDown MacOS - Apple Notes in menu bar</title>
-    <meta name="description" content="Menubar extension for Apple Notes">
+        content="default-src 'self'; style-src 'self' https://fonts.googleapis.com; script-src 'self'; font-src 'self' https://fonts.gstatic.com; img-src 'self'; media-src 'self'">
+    <title>JotDown: menu bar extension for Apple Notes</title>
+    <meta name="description"
+        content="JotDown 2.0 lives in your Mac menu bar. Write a thought, press Command S, and it is saved in Apple Notes.">
     <link rel="canonical" href="https://jotdown.rishisingh.in/">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="JotDown MacOS - Apple Notes in menu bar">
-    <meta property="og:description" content="Menubar extension for Apple Notes">
+    <meta property="og:url" content="https://jotdown.rishisingh.in/">
+    <meta property="og:title" content="JotDown: menu bar extension for Apple Notes">
+    <meta property="og:description"
+        content="JotDown 2.0 lives in your Mac menu bar. Write a thought, press Command S, and it is saved in Apple Notes.">
     <meta property="og:image" content="https://jotdown.rishisingh.in/assets/WebOGPoster.png">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="JotDown MacOS - Apple Notes in menu bar">
-    <meta name="twitter:description" content="Menubar extension for Apple Notes">
+    <meta name="twitter:title" content="JotDown: menu bar extension for Apple Notes">
+    <meta name="twitter:description"
+        content="JotDown 2.0 lives in your Mac menu bar. Write a thought, press Command S, and it is saved in Apple Notes.">
     <meta name="twitter:image" content="https://jotdown.rishisingh.in/assets/WebOGPoster.png">
-    <link rel="shortcut icon" href="./assets/FavIcon.png" type="image/png">
+    <link rel="icon" href="./assets/FavIcon.png" type="image/png">
     <link rel="apple-touch-icon" href="./assets/Logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./styles.css">
     <script src="./site.js" defer></script>
 </head>
+
 <body>
-<div class="page" id="top">
-<a class="skip-link" href="#main">Skip to content</a>
+    <div class="page" id="top">
+        <a class="skip-link" href="#main">Skip to content</a>
 
-<!-- Header -->
-<header class="site-header">
-<div class="header-bar">
-<a class="brand" href="#top">
-<img class="brand-logo" src="./assets/Logo.png" alt="">
-<span class="brand-name">JotDown</span>
-<span class="jd-hide-xs version-badge">v1.1.0</span>
-</a>
-<div class="header-actions">
-<a class="jd-light hover-btn-style jd-hide-sm contact-link" href="mailto:email@rishisingh.in">
-<img class="button-icon jd-ic-text" src="./assets/icons/text.bubble.fill.svg" alt="">
-<span>Contact</span>
-</a>
-<a class="shift-btn-style header-download" href="https://rishisstore.gumroad.com/l/jotdown">
-<img class="button-left-icon jd-ic-onink" src="./assets/icons/apple.logo.light.svg" alt="">
-<span class="button-text">Download<span class="jd-hide-xxs"> for Mac</span></span>
-<img class="button-right-icon jd-ic-onink" src="./assets/icons/arrow.right.light.svg" alt="">
-</a>
-</div>
-</div>
-</header>
+        <!-- Navigation -->
+        <header class="site-header">
+            <div class="header-bar">
+                <a class="brand" href="#top">
+                    <img class="brand-logo" src="./assets/Logo.png" alt="">
+                    <span class="brand-name">JotDown</span>
+                </a>
+                <div class="header-actions">
+                    <a class="hover-btn-style jd-hide-sm jd-contact contact-link" href="mailto:email@rishisingh.in">
+                        <img class="button-icon jd-ic-text" src="./assets/icons/text.bubble.fill.svg" alt="">
+                        <span>Contact</span>
+                    </a>
+                    <a class="shift-btn-style jd-yellow header-download"
+                        href="https://rishisstore.gumroad.com/l/jotdown">
+                        <img class="button-left-icon" src="./assets/icons/apple.logo.svg" alt="">
+                        <span class="button-text">Download for Mac</span>
+                        <img class="button-right-icon" src="./assets/icons/arrow.right.svg" alt="">
+                    </a>
+                </div>
+            </div>
+        </header>
 
-<main id="main" tabindex="-1">
+        <main id="main" tabindex="-1">
 
-<!-- Hero -->
-<section class="hero">
-<a class="release-pill" href="#setup">
-<span class="jd-nowrap release-tag">New in 1.1</span>
-Safer, more reliable saving to Notes
-</a>
-<h1 class="hero-title">Menu bar extension for <span class="hero-underline">Apple Notes</span></h1>
-<p class="hero-lead">Write into your favourite note-taking app from the menu bar. Capture your thoughts, and when you're ready, send them to Apple Notes.</p>
-<div class="hero-actions">
-<a class="shift-btn-style hero-download" href="https://rishisstore.gumroad.com/l/jotdown">
-<img class="button-left-icon jd-ic-onink" src="./assets/icons/apple.logo.light.svg" alt="">
-<span class="button-text">Download for Mac</span>
-<img class="button-right-icon jd-ic-onink" src="./assets/icons/arrow.right.light.svg" alt="">
-</a>
-<a class="jd-light hero-secondary" href="#demo">
-Watch the demo
-</a>
-</div>
-<p class="hero-meta">
-<span>macOS 14.0 or later</span>
-<span aria-hidden="true">·</span>
-<span class="hero-shortcut">Open it anytime with <kbd class="hero-kbd">⌘⇧J</kbd></span>
-</p>
-<div class="hero-frame">
-<img class="hero-shot" fetchpriority="high" src="./assets/Popup.Opeque.webp" alt="JotDown open as a popup from the macOS menu bar, with a quote typed in the editor">
-</div>
-</section>
+            <!-- Hero -->
+            <section class="hero">
+                <img class="hero-icon" src="./assets/Logo.png" alt="JotDown app icon">
+                <p class="hero-kicker">JotDown 2.0. Now with Liquid Glass.</p>
+                <h1 class="hero-title">Menu bar extension for <span class="hero-highlight">Apple Notes.</span></h1>
+                <p class="hero-lead">JotDown lives in your menu bar. Write a thought, press ⌘S, and it’s saved in Apple
+                    Notes, without leaving what you’re doing.</p>
+                <div class="hero-actions">
+                    <a class="shift-btn-style jd-yellow hero-download" href="https://rishisstore.gumroad.com/l/jotdown">
+                        <img class="button-left-icon" src="./assets/icons/apple.logo.svg" alt="">
+                        <span class="button-text">Download for Mac</span>
+                        <img class="button-right-icon" src="./assets/icons/arrow.right.svg" alt="">
+                    </a>
+                    <a class="jd-link hero-film-link" href="#film">Watch the film<span class="hero-chevron"
+                            aria-hidden="true">›</span></a>
+                </div>
+                <p class="hero-meta">Requires macOS 14.0 or later and Apple Notes.</p>
+                <img class="hero-shot" fetchpriority="high" src="./assets/Popup.Opeque.webp"
+                    alt="JotDown open as a popup below its menu bar icon, with a quote typed in the editor">
+            </section>
 
-<!-- Two ways to write -->
-<section class="section">
-<div class="section-intro">
-<p class="eyebrow">Always one shortcut away</p>
-<h2 class="section-title">Two ways to write</h2>
-<p class="section-lead">Dash off a thought from the menu bar, or open a full window for longer notes. Set your own keyboard shortcuts for both in Settings.</p>
-</div>
-<div class="mode-grid">
-<article class="mode-card">
-<img class="popup-shot" src="./assets/Popup.Opeque.webp" alt="The JotDown popup below its menu bar icon">
-<div class="mode-body">
-<div class="mode-head">
-<h3 class="mode-title">Menu bar popup</h3>
-<kbd class="mode-kbd">⌘⇧J</kbd>
-</div>
-<p class="mode-text">Click the menu bar icon or press the shortcut. Type, hit Send to Notes, and get back to work.</p>
-</div>
-</article>
-<article class="mode-card">
-<img class="window-shot" src="./assets/Window.Translucent.webp" alt="The JotDown editor window floating over the desktop">
-<div class="mode-body">
-<div class="mode-head">
-<h3 class="mode-title">Floating window</h3>
-<kbd class="mode-kbd">⌘⌥J</kbd>
-</div>
-<p class="mode-text">Open it from the popup or with its own shortcut. Pin it on top so it floats above every other window.</p>
-</div>
-</article>
-</div>
-</section>
+            <!-- Capture -->
+            <section class="section-alt" id="capture">
+                <div class="section-inner">
+                    <div class="section-intro">
+                        <p class="eyebrow">Capture</p>
+                        <h2 class="section-title">Always one shortcut away.</h2>
+                        <p class="section-lead">Dash off a thought in the menu bar popup, or open a window for longer
+                            notes. Both share one draft, so you never lose your place.</p>
+                    </div>
+                    <div class="mode-grid">
+                        <article class="mode-card">
+                            <div class="mode-body">
+                                <div class="mode-head">
+                                    <h3 class="mode-title">Menu bar popup</h3>
+                                    <kbd class="mode-kbd">⌘⇧J</kbd>
+                                </div>
+                                <p class="card-text">Opens from any app with no Dock icon in the way, and closes when
+                                    you move on.</p>
+                            </div>
+                            <img class="popup-crop" src="./assets/Popup.Opeque.webp"
+                                alt="The JotDown popup below its menu bar icon">
+                        </article>
+                        <article class="mode-card">
+                            <div class="mode-body">
+                                <div class="mode-head">
+                                    <h3 class="mode-title">Floating window</h3>
+                                    <kbd class="mode-kbd">⌥⌘J</kbd>
+                                </div>
+                                <p class="card-text">Move from the popup in one click, and pin it on top of other
+                                    windows with ⌘P.</p>
+                            </div>
+                            <img class="window-crop" loading="lazy" decoding="async"
+                                src="./assets/Window.Translucent.webp"
+                                alt="The JotDown editor window floating over the desktop">
+                        </article>
+                    </div>
+                </div>
+            </section>
 
-<!-- Features -->
-<div class="band">
-<section class="section" id="features">
-<div class="section-intro">
-<p class="eyebrow">Features</p>
-<h2 class="section-title">Small app, nothing in your way</h2>
-</div>
-<ul class="feature-grid" role="list">
-<li class="feature-card">
-<span class="jd-icon feature-badge"><img class="feature-icon" src="./assets/icons/keyboard.svg" alt=""></span>
-<h3 class="feature-title">Custom hotkeys</h3>
-<p class="small-text">Choose your own shortcuts for the popup and the window.</p>
-</li>
-<li class="feature-card">
-<span class="jd-icon feature-badge"><img class="feature-icon" src="./assets/icons/text.and.command.macwindow.svg" alt=""></span>
-<h3 class="feature-title">Clean interface</h3>
-<p class="small-text">A text box, a word count and a send button. That's it.</p>
-</li>
-<li class="feature-card">
-<span class="jd-icon feature-badge"><img class="feature-icon" src="./assets/icons/bolt.fill.svg" alt=""></span>
-<h3 class="feature-title">Lightning fast</h3>
-<p class="small-text">Opens instantly, so the thought is down before it slips away.</p>
-</li>
-<li class="feature-card">
-<span class="jd-icon feature-badge"><img class="feature-icon" src="./assets/icons/numbers.rectangle.svg" alt=""></span>
-<h3 class="feature-title">Word count</h3>
-<p class="small-text">See how many words you've written as you type.</p>
-</li>
-<li class="feature-card">
-<span class="jd-icon feature-badge"><img class="feature-icon" src="./assets/icons/character.cursor.ibeam.svg" alt=""></span>
-<h3 class="feature-title">Font settings</h3>
-<p class="small-text">Set the editor's font and size to suit how you write.</p>
-</li>
-<li class="feature-card">
-<span class="jd-icon feature-badge"><img class="feature-icon" src="./assets/icons/shortcuts.svg" alt=""></span>
-<h3 class="feature-title">Shortcuts integration</h3>
-<p class="small-text">Send notes without Apple Notes opening in the background.</p>
-</li>
-<li class="feature-card">
-<span class="jd-icon feature-badge"><img class="feature-icon" src="./assets/icons/macwindow.on.rectangle.svg" alt=""></span>
-<h3 class="feature-title">Floating window</h3>
-<p class="small-text">Pin the editor so it stays above all other windows.</p>
-</li>
-<li class="feature-card">
-<span class="jd-icon feature-badge"><img class="feature-icon" src="./assets/icons/signpost.right.svg" alt=""></span>
-<h3 class="feature-title">Launch at login</h3>
-<p class="small-text">Waiting in your menu bar as soon as your Mac starts.</p>
-</li>
-</ul>
-</section>
-</div>
+            <!-- Writing -->
+            <section class="section" id="features">
+                <div class="section-inner">
+                    <div class="section-intro">
+                        <p class="eyebrow">Writing</p>
+                        <h2 class="section-title">Write first. It’s kept until it’s sent.</h2>
+                        <p class="section-lead">A plain text editor that stays fast with long notes, and holds on to
+                            your draft even if you quit or a save fails.</p>
+                    </div>
+                    <ul class="feature-grid">
+                        <li class="feature-card">
+                            <h3 class="card-title">First line is the title.</h3>
+                            <p class="card-text">Styled as you type, just as in Apple Notes.</p>
+                        </li>
+                        <li class="feature-card">
+                            <h3 class="card-title">One shared draft.</h3>
+                            <p class="card-text">Start in the popup, finish in the window. It’s the same note.</p>
+                        </li>
+                        <li class="feature-card">
+                            <h3 class="card-title">Drafts are kept.</h3>
+                            <p class="card-text">Your text waits until it’s sent, through quits and failed saves.</p>
+                        </li>
+                        <li class="feature-card">
+                            <h3 class="card-title">Undo, across both editors.</h3>
+                            <p class="card-text">Undo a change made in the other editor. Sending starts a fresh history.
+                            </p>
+                        </li>
+                        <li class="feature-card">
+                            <h3 class="card-title">Words and characters.</h3>
+                            <p class="card-text">A live count as you type, in the status line.</p>
+                        </li>
+                        <li class="feature-card">
+                            <h3 class="card-title">Copy or clear in a keystroke.</h3>
+                            <p class="card-text">Copy Note takes the whole draft. Clear Draft asks first.</p>
+                        </li>
+                    </ul>
+                </div>
+            </section>
 
-<!-- Demo videos -->
-<section class="section" id="demo">
-<div class="section-intro">
-<p class="eyebrow">See it work</p>
-<h2 class="section-title">Watch JotDown at work</h2>
-</div>
-<div class="video-grid">
-<div class="video-item">
-<a class="video-tile video-card" href="./assets/JotDownPreview.mp4" data-video="./assets/JotDownPreview.mp4" data-label="JotDown in action video">
-<span class="video-frame" data-video-frame>
-<img class="video-poster" src="./assets/JotDownPreviewThumbnail.webp" alt="">
-<span class="play-button"><span class="play-triangle" aria-hidden="true"></span></span>
-</span>
-<span class="video-caption">
-<span class="video-title"><span class="sr-only">Play video: </span>JotDown in action</span>
-<span class="video-subtitle">From menu bar to Apple Notes</span>
-</span>
-</a>
-<details class="video-description">
-<summary>What “JotDown in action” shows</summary>
-<p>With Apple Notes open on an empty JotDown folder, pressing ⌘⇧J opens the JotDown popup. “This is a test” is typed and ⌘S is pressed. JotDown shows “Saved to Notes” and the new note appears in the folder.</p>
-</details>
-</div>
-<a class="video-tile video-card" href="./assets/ShortcutsSetup.mp4" data-video="./assets/ShortcutsSetup.mp4" data-label="Shortcuts setup video">
-<span class="video-frame" data-video-frame>
-<img class="video-poster" src="./assets/ShortcutSetupThumbnail.webp" alt="">
-<span class="play-button"><span class="play-triangle" aria-hidden="true"></span></span>
-</span>
-<span class="video-caption">
-<span class="video-title"><span class="sr-only">Play video: </span>Shortcuts setup</span>
-<span class="video-subtitle">Save without opening Notes</span>
-</span>
-</a>
-<div class="video-item">
-<a class="video-tile video-card" href="./assets/EditorSettings.mp4" data-video="./assets/EditorSettings.mp4" data-label="Editor settings video">
-<span class="video-frame" data-video-frame>
-<img class="video-poster" src="./assets/EditorSettingsThumbnail.webp" alt="">
-<span class="play-button"><span class="play-triangle" aria-hidden="true"></span></span>
-</span>
-<span class="video-caption">
-<span class="video-title"><span class="sr-only">Play video: </span>Editor settings</span>
-<span class="video-subtitle">Fonts, sizes and preferences</span>
-</span>
-</a>
-<details class="video-description">
-<summary>What “Editor settings” shows</summary>
-<p>The Settings window sits beside the JotDown window, where “This is some text” is typed. Turning the Monospaced setting off and on changes the editor’s font. The JotDown window is then pinned and dragged over Settings, and stays on top.</p>
-</details>
-</div>
-</div>
-</section>
+            <!-- Sending (dark band) -->
+            <section id="sending" class="jd-band band-section">
+                <div class="section-inner">
+                    <div class="section-intro">
+                        <p class="eyebrow">Sending</p>
+                        <h2 class="band-title">Press ⌘S. It’s in Notes.</h2>
+                        <p class="section-lead">Notes go to a folder named JotDown, in your iCloud account if you have
+                            one. A status line shows sending, saved or failed, and tells you how to fix it.</p>
+                    </div>
+                    <div class="sending-grid">
+                        <article class="sending-card">
+                            <span class="jd-icon sending-badge"><img class="brand-logo"
+                                    src="./assets/icons/signpost.right.svg" alt=""></span>
+                            <h3 class="sending-title">Two ways to send.</h3>
+                            <p class="card-text">Use AppleScript, or an Apple Shortcut that saves quietly in the
+                                background. Switch from the destination picker, without opening Settings.</p>
+                        </article>
+                        <article class="sending-card">
+                            <span class="jd-icon sending-badge"><img class="brand-logo"
+                                    src="./assets/icons/shortcuts.svg" alt=""></span>
+                            <h3 class="sending-title">Send it anywhere.</h3>
+                            <p class="card-text">Edit the JotDown shortcut to do anything with your text, like adding it
+                                to Notion or calling an API.</p>
+                        </article>
+                        <article class="sending-card">
+                            <span class="jd-icon sending-badge"><img class="brand-logo"
+                                    src="./assets/icons/bolt.fill.svg" alt=""></span>
+                            <h3 class="sending-title">An automatic fallback.</h3>
+                            <p class="card-text">If the shortcut fails, JotDown saves the note directly and tells you it
+                                did.</p>
+                        </article>
+                    </div>
+                </div>
+            </section>
 
-<!-- Shortcuts setup -->
-<section class="setup-section" id="setup">
-<div class="setup-card">
-<div class="setup-text">
-<div class="setup-heading"><img class="jd-icon jd-ic-text setup-icon" src="./assets/icons/shortcuts.svg" alt=""><p class="eyebrow">Shortcuts setup · optional</p></div>
-<h2 class="setup-title">Keep Apple Notes closed while you save</h2>
-<p class="setup-lead">By default, sending a note launches Apple Notes in the background. Add the JotDown shortcut and notes go straight in, without the app opening.</p>
-<ol class="step-list" role="list">
-<li class="step"><span class="step-number" aria-hidden="true">1</span><span class="step-text">Open JotDown Settings with <kbd class="step-kbd">⌘,</kbd></span></li>
-<li class="step"><span class="step-number" aria-hidden="true">2</span><span class="step-text">Go to the Shortcuts tab</span></li>
-<li class="step"><span class="step-number" aria-hidden="true">3</span><span class="step-text">Click Add Shortcut. In the Shortcuts app, add it without changing its name</span></li>
-<li class="step"><span class="step-number" aria-hidden="true">4</span><span class="step-text">Verify the shortcut setup in JotDown</span></li>
-<li class="step"><span class="step-number-done" aria-hidden="true">5</span><span class="step-text">You're ready to go</span></li>
-</ol>
-</div>
-<a data-video-frame class="video-tile setup-video" href="./assets/ShortcutsSetup.mp4" data-video="./assets/ShortcutsSetup.mp4" aria-label="Watch the Shortcuts setup video" data-label="Shortcuts setup video">
-<img class="video-poster" src="./assets/ShortcutSetupThumbnail.webp" alt="">
-<span class="play-button"><span class="play-triangle" aria-hidden="true"></span></span>
-</a>
-</div>
-</section>
+            <!-- Look and feel -->
+            <section class="section" id="design">
+                <div class="section-inner">
+                    <div class="section-intro">
+                        <p class="eyebrow">Look and feel</p>
+                        <h2 class="section-title">Liquid Glass. Set up your way.</h2>
+                    </div>
+                    <div class="design-grid">
+                        <article class="design-feature">
+                            <div class="design-feature-body">
+                                <h3 class="design-feature-title">Designed for macOS 27.</h3>
+                                <p class="card-text">A Liquid Glass toolbar and controls on macOS Tahoe and macOS 27
+                                    Golden Gate, with a matching look on earlier versions back to macOS 14. Light and
+                                    dark mode follow your Mac.</p>
+                            </div>
+                            <img class="design-feature-shot" loading="lazy" decoding="async"
+                                src="./assets/Window.Translucent.webp"
+                                alt="The JotDown window with a translucent glass background">
+                        </article>
+                        <article class="stat-card">
+                            <p class="stat-number">9</p>
+                            <h3 class="card-title">Popup sizes.</h3>
+                            <p class="card-text">Made smaller automatically when your screen can’t hold one.</p>
+                        </article>
+                        <article class="stat-card">
+                            <p class="stat-number">10–30<span class="stat-unit"> pt</span></p>
+                            <h3 class="card-title">Text size.</h3>
+                            <p class="card-text">In the system font or a monospaced one.</p>
+                        </article>
+                        <article class="stat-card">
+                            <p class="stat-number">2<span class="stat-unit"> backgrounds</span></p>
+                            <h3 class="card-title">Solid or glass.</h3>
+                            <p class="card-text">Solid or glass, chosen separately for the popup and the window.</p>
+                        </article>
+                    </div>
+                </div>
+            </section>
 
-<!-- Closing CTA -->
-<section class="cta-section">
-<div class="cta-card">
-<img class="cta-logo" src="./assets/Logo.png" alt="">
-<h2 class="cta-title">Your next note is one shortcut away</h2>
-<p class="cta-note">For macOS 14.0 or later.</p>
-<a class="shift-btn-style cta-download" href="https://rishisstore.gumroad.com/l/jotdown">
-<img class="button-left-icon" src="./assets/icons/apple.logo.svg" alt="">
-<span class="button-text">Download for Mac</span>
-<img class="button-right-icon" src="./assets/icons/arrow.right.svg" alt="">
-</a>
-</div>
-</section>
-</main>
+            <!-- Films -->
+            <section class="section-alt" id="film">
+                <div class="section-inner">
+                    <div class="section-intro">
+                        <p class="eyebrow">See it work</p>
+                        <h2 class="section-title">Watch JotDown at work.</h2>
+                    </div>
+                    <div class="video-grid">
+                        <div class="video-item">
+                            <a class="jd-video video-card" href="./assets/JotDownPreview.mp4"
+                                data-video="./assets/JotDownPreview.mp4" data-label="JotDown in action video">
+                                <span class="video-frame" data-video-frame>
+                                    <img class="video-poster" loading="lazy" decoding="async"
+                                        src="./assets/JotDownPreviewThumbnail.webp" alt="">
+                                    <span class="jd-play play-button"><svg class="play-icon" aria-hidden="true"
+                                            width="20" height="20" viewBox="0 0 24 24">
+                                            <path
+                                                d="M6.3 5.2v13.6a1.3 1.3 0 0 0 2 1.1l10.4-6.8a1.3 1.3 0 0 0 0-2.2L8.3 4.1a1.3 1.3 0 0 0-2 1.1z"
+                                                fill="#1d1d1f" stroke="#1d1d1f" stroke-width="1.8"
+                                                stroke-linejoin="round"></path>
+                                        </svg></span>
+                                </span>
+                                <span class="video-caption">
+                                    <span class="video-title"><span class="sr-only">Play video: </span>JotDown in
+                                        action</span>
+                                    <span class="video-subtitle">From the menu bar to Apple Notes</span>
+                                </span>
+                            </a>
+                            <details class="video-description">
+                                <summary>What “JotDown in action” shows</summary>
+                                <p>With Apple Notes open on the JotDown folder, pressing ⌘⇧J opens the JotDown popup,
+                                    set to send with Shortcuts. A quote attributed to Marcus Aurelius is pasted in and
+                                    ⌘S is pressed. The popup shows “Sending to Notes” and then “Saved to Notes”, and the
+                                    new note appears at the top of the folder.</p>
+                            </details>
+                        </div>
+                        <div class="video-item">
+                            <a class="jd-video video-card" href="./assets/ShortcutsSetup.mp4"
+                                data-video="./assets/ShortcutsSetup.mp4" data-label="Shortcuts setup video">
+                                <span class="video-frame" data-video-frame>
+                                    <img class="video-poster" loading="lazy" decoding="async"
+                                        src="./assets/ShortcutSetupThumbnail.webp" alt="">
+                                    <span class="jd-play play-button"><svg class="play-icon" aria-hidden="true"
+                                            width="20" height="20" viewBox="0 0 24 24">
+                                            <path
+                                                d="M6.3 5.2v13.6a1.3 1.3 0 0 0 2 1.1l10.4-6.8a1.3 1.3 0 0 0 0-2.2L8.3 4.1a1.3 1.3 0 0 0-2 1.1z"
+                                                fill="#1d1d1f" stroke="#1d1d1f" stroke-width="1.8"
+                                                stroke-linejoin="round"></path>
+                                        </svg></span>
+                                </span>
+                                <span class="video-caption">
+                                    <span class="video-title"><span class="sr-only">Play video: </span>Shortcuts
+                                        setup</span>
+                                    <span class="video-subtitle">Save without Notes opening</span>
+                                </span>
+                            </a>
+                            <details class="video-description">
+                                <summary>What “Shortcuts setup” shows</summary>
+                                <p>In the Saving tab of JotDown Settings, Add Shortcut is clicked and “JotDown Send to
+                                    Notes” is added in the Shortcuts app. Back in JotDown, Verify is clicked and Always
+                                    Allow is chosen when asked to let the shortcut save a note. Shortcuts is marked
+                                    Verified and selected. In the menu bar popup, the destination menu switches to
+                                    AppleScript and back to Shortcuts.</p>
+                            </details>
+                        </div>
+                        <div class="video-item">
+                            <a class="jd-video video-card" href="./assets/EditorSettings.mp4"
+                                data-video="./assets/EditorSettings.mp4" data-label="Editor settings video">
+                                <span class="video-frame" data-video-frame>
+                                    <img class="video-poster" loading="lazy" decoding="async"
+                                        src="./assets/EditorSettingsThumbnail.webp" alt="">
+                                    <span class="jd-play play-button"><svg class="play-icon" aria-hidden="true"
+                                            width="20" height="20" viewBox="0 0 24 24">
+                                            <path
+                                                d="M6.3 5.2v13.6a1.3 1.3 0 0 0 2 1.1l10.4-6.8a1.3 1.3 0 0 0 0-2.2L8.3 4.1a1.3 1.3 0 0 0-2 1.1z"
+                                                fill="#1d1d1f" stroke="#1d1d1f" stroke-width="1.8"
+                                                stroke-linejoin="round"></path>
+                                        </svg></span>
+                                </span>
+                                <span class="video-caption">
+                                    <span class="video-title"><span class="sr-only">Play video: </span>Editor
+                                        settings</span>
+                                    <span class="video-subtitle">Fonts, sizes and backgrounds</span>
+                                </span>
+                            </a>
+                            <details class="video-description">
+                                <summary>What “Editor settings” shows</summary>
+                                <p>The Settings window sits beside the JotDown window, which holds a quote. In the
+                                    Editor tab, the text size is raised and set back to 15, the font is switched to
+                                    Monospaced and back to System, and the window background is changed from Glass to
+                                    Solid. The window’s destination picker is turned off and on again. The destination
+                                    menu and the window’s ••• menu are then opened.</p>
+                            </details>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
-<!-- Footer -->
-<footer class="site-footer">
-<div class="footer-bar">
-<div class="footer-brand">
-<img class="footer-logo" src="./assets/Logo.png" alt="">
-<span class="footer-name">JotDown</span>
-<span class="footer-credit">· Made by Rishi Singh</span>
-</div>
-<p class="footer-copyright">© 2026 JotDown. All rights reserved.</p>
-<nav class="footer-nav" aria-label="Footer">
-<a class="footer-link" href="./privacy-policy.html">Privacy Policy</a>
-<a class="footer-link" href="mailto:email@rishisingh.in">Contact us</a>
-</nav>
-</div>
-</footer>
-</div>
+            <!-- Shortcuts setup -->
+            <section class="section" id="setup">
+                <div class="setup-inner">
+                    <div class="setup-text">
+                        <p class="eyebrow">Optional setup</p>
+                        <h2 class="setup-title">Keep Apple Notes closed while you save.</h2>
+                        <p class="setup-lead">With the JotDown shortcut, notes are saved without Apple Notes opening in
+                            the background.</p>
+                        <ol class="step-list">
+                            <li class="step"><span class="step-number">1</span><span class="step-label">Open Settings
+                                    with <kbd class="step-kbd">⌘,</kbd> and go to the Saving page.</span></li>
+                            <li class="step"><span class="step-number">2</span><span class="step-label">Click Add
+                                    Shortcut, then add it in the Shortcuts app without changing its name.</span></li>
+                            <li class="step"><span class="step-number-done">3</span><span class="step-label">Click
+                                    Verify, then select Shortcuts. You’re ready to go.</span></li>
+                        </ol>
+                        <p class="setup-note">The welcome guide can do this for you, too. Monospaced text isn’t kept
+                            when sending with the shortcut.</p>
+                    </div>
+                    <a class="jd-video setup-video" data-video-frame href="./assets/ShortcutsSetup.mp4"
+                        data-video="./assets/ShortcutsSetup.mp4" aria-label="Watch the Shortcuts setup film"
+                        data-label="Shortcuts setup video">
+                        <img class="video-poster" loading="lazy" decoding="async"
+                            src="./assets/ShortcutSetupThumbnail.webp" alt="">
+                        <span class="jd-play play-button"><svg class="play-icon" aria-hidden="true" width="20"
+                                height="20" viewBox="0 0 24 24">
+                                <path
+                                    d="M6.3 5.2v13.6a1.3 1.3 0 0 0 2 1.1l10.4-6.8a1.3 1.3 0 0 0 0-2.2L8.3 4.1a1.3 1.3 0 0 0-2 1.1z"
+                                    fill="#1d1d1f" stroke="#1d1d1f" stroke-width="1.8" stroke-linejoin="round"></path>
+                            </svg></span>
+                    </a>
+                </div>
+            </section>
+
+            <!-- Keyboard shortcuts -->
+            <section class="section-alt" id="shortcuts">
+                <div class="keyboard-inner">
+                    <div class="section-intro">
+                        <p class="eyebrow">Keyboard</p>
+                        <h2 class="section-title">Never reach for the mouse.</h2>
+                        <p class="keyboard-lead">Change the popup and window shortcuts in Settings, so they work from
+                            any app.</p>
+                    </div>
+                    <div class="table-card">
+                        <table class="keys-table">
+                            <caption class="keys-caption">JotDown keyboard shortcuts</caption>
+                            <thead>
+                                <tr>
+                                    <th class="keys-head" scope="col">Action</th>
+                                    <th class="keys-head-end" scope="col">Shortcut</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="keys-row">
+                                    <td class="keys-action">Show or hide the menu bar popup</td>
+                                    <td class="keys-shortcut"><kbd class="keys-kbd">⌘⇧J</kbd></td>
+                                </tr>
+                                <tr class="keys-row">
+                                    <td class="keys-action">Open the JotDown window</td>
+                                    <td class="keys-shortcut"><kbd class="keys-kbd">⌥⌘J</kbd></td>
+                                </tr>
+                                <tr class="keys-row">
+                                    <td class="keys-action">Send to Notes</td>
+                                    <td class="keys-shortcut"><kbd class="keys-kbd-accent">⌘S</kbd></td>
+                                </tr>
+                                <tr class="keys-row">
+                                    <td class="keys-action">Copy the whole note</td>
+                                    <td class="keys-shortcut"><kbd class="keys-kbd">⇧⌘C</kbd></td>
+                                </tr>
+                                <tr class="keys-row">
+                                    <td class="keys-action">Clear the draft</td>
+                                    <td class="keys-shortcut"><kbd class="keys-kbd">⇧⌘⌫</kbd></td>
+                                </tr>
+                                <tr class="keys-row">
+                                    <td class="keys-action">Undo / redo</td>
+                                    <td class="keys-shortcut"><kbd class="keys-kbd">⌘Z</kbd> <kbd
+                                            class="keys-kbd">⇧⌘Z</kbd></td>
+                                </tr>
+                                <tr class="keys-row">
+                                    <td class="keys-action">Pin or unpin the window</td>
+                                    <td class="keys-shortcut"><kbd class="keys-kbd">⌘P</kbd></td>
+                                </tr>
+                                <tr class="keys-row">
+                                    <td class="keys-action">Open Settings</td>
+                                    <td class="keys-shortcut"><kbd class="keys-kbd">⌘,</kbd></td>
+                                </tr>
+                                <tr class="keys-row">
+                                    <td class="keys-action">Quit</td>
+                                    <td class="keys-shortcut"><kbd class="keys-kbd">⌘Q</kbd></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Accessibility (dark band) -->
+            <section id="accessibility" class="jd-band band-section">
+                <div class="section-inner">
+                    <div class="section-intro">
+                        <p class="eyebrow">Accessibility</p>
+                        <h2 class="band-title">Made for VoiceOver.</h2>
+                        <p class="section-lead">Press VO+M to reach the menu bar and choose JotDown, or use the popup
+                            shortcut. Type your note, press ⌘S, and you’ll hear “Saved to …”, or what went wrong.</p>
+                    </div>
+                    <ul class="access-grid">
+                        <li class="access-item">
+                            <h3 class="access-title">Everything is named.</h3>
+                            <p class="card-text">The menu bar item, buttons and controls, with their keyboard shortcuts.
+                            </p>
+                        </li>
+                        <li class="access-item">
+                            <h3 class="access-title">Focus where you need it.</h3>
+                            <p class="card-text">The cursor moves to the note when JotDown opens, and back after a
+                                message closes.</p>
+                        </li>
+                        <li class="access-item">
+                            <h3 class="access-title">Results, spoken.</h3>
+                            <p class="card-text">Sending, saving, warnings and failures are announced. Ordinary typing
+                                isn’t.</p>
+                        </li>
+                        <li class="access-item">
+                            <h3 class="access-title">The safe choice first.</h3>
+                            <p class="card-text">Messages are read with their buttons. When asked to confirm, you land
+                                on the safe option.</p>
+                        </li>
+                        <li class="access-item">
+                            <h3 class="access-title">Settings in words.</h3>
+                            <p class="card-text">Text size, popup sizes and hotkey recorders are described, and keys are
+                                read as “Command S”.</p>
+                        </li>
+                        <li class="access-item">
+                            <h3 class="access-title">Reduce Transparency.</h3>
+                            <p class="card-text">The editor’s toolbar controls get a solid fill instead of glass.</p>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Setup and upkeep -->
+            <section class="section" id="setup-guide">
+                <div class="section-inner">
+                    <div class="section-intro">
+                        <p class="eyebrow">Setup</p>
+                        <h2 class="section-title">Ready in four steps.</h2>
+                        <p class="section-lead">The welcome guide sets up permissions, the shortcut, hotkeys and launch
+                            at login. Open it again any time from the Help menu.</p>
+                    </div>
+                    <ul class="setup-grid">
+                        <li class="guide-card">
+                            <span class="jd-icon guide-badge"><img class="guide-icon"
+                                    src="./assets/icons/text.and.command.macwindow.svg" alt=""></span>
+                            <h3 class="guide-title">Permissions page</h3>
+                            <p class="guide-text">See and fix what JotDown may control.</p>
+                        </li>
+                        <li class="guide-card">
+                            <span class="jd-icon guide-badge"><img class="guide-icon" src="./assets/icons/keyboard.svg"
+                                    alt=""></span>
+                            <h3 class="guide-title">Your hotkeys</h3>
+                            <p class="guide-text">Record new shortcuts for the popup and the window.</p>
+                        </li>
+                        <li class="guide-card">
+                            <span class="jd-icon guide-badge"><img class="guide-icon"
+                                    src="./assets/icons/macwindow.on.rectangle.svg" alt=""></span>
+                            <h3 class="guide-title">Launch at login</h3>
+                            <p class="guide-text">Waiting in your menu bar as soon as your Mac starts.</p>
+                        </li>
+                        <li class="guide-card">
+                            <span class="jd-icon guide-badge"><img class="guide-icon"
+                                    src="./assets/icons/numbers.rectangle.svg" alt=""></span>
+                            <h3 class="guide-title">Automatic updates</h3>
+                            <p class="guide-text">Stay current, or check whenever you like.</p>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- FAQ -->
+            <section id="faq" class="jd-faq section-alt">
+                <div class="faq-inner">
+                    <div class="section-intro">
+                        <p class="eyebrow">FAQ</p>
+                        <h2 class="faq-title">Good to know.</h2>
+                    </div>
+                    <div class="faq-list">
+                        <details class="faq-item" open>
+                            <summary class="faq-question">Where are my notes saved?<span class="jd-plus faq-plus"
+                                    aria-hidden="true">+</span></summary>
+                            <p class="faq-answer">In a folder named JotDown in Apple Notes, in your iCloud account if
+                                you have one.</p>
+                        </details>
+                        <details class="faq-item">
+                            <summary class="faq-question">Why does JotDown ask to control Notes?<span
+                                    class="jd-plus faq-plus" aria-hidden="true">+</span></summary>
+                            <p class="faq-answer">It needs permission to save notes. macOS asks the first time you save.
+                                If you declined, allow it in System Settings → Privacy &amp; Security → Automation, or
+                                from JotDown’s Permissions page.</p>
+                        </details>
+                        <details class="faq-item">
+                            <summary class="faq-question">Do I need the Shortcut?<span class="jd-plus faq-plus"
+                                    aria-hidden="true">+</span></summary>
+                            <p class="faq-answer">No. Without it, JotDown saves with AppleScript and Apple Notes opens
+                                in the background. With it, notes are saved quietly. If the shortcut fails, the note is
+                                saved directly.</p>
+                        </details>
+                        <details class="faq-item">
+                            <summary class="faq-question">Can I send notes somewhere else?<span class="jd-plus faq-plus"
+                                    aria-hidden="true">+</span></summary>
+                            <p class="faq-answer">Yes. Edit the shortcut to do anything with your note’s text. Just keep
+                                its name, “JotDown Send to Notes”, because that’s how JotDown finds it.</p>
+                        </details>
+                        <details class="faq-item">
+                            <summary class="faq-question">What happens if a save fails?<span class="jd-plus faq-plus"
+                                    aria-hidden="true">+</span></summary>
+                            <p class="faq-answer">Your draft is kept. A message explains what to fix, with a button to
+                                do it.</p>
+                        </details>
+                        <details class="faq-item">
+                            <summary class="faq-question">What do I need?<span class="jd-plus faq-plus"
+                                    aria-hidden="true">+</span></summary>
+                            <p class="faq-answer">A Mac with macOS 14.0 or later, and Apple Notes.</p>
+                        </details>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Closing call to action (dark band) -->
+            <section class="jd-band cta-section">
+                <div class="cta-inner">
+                    <img class="cta-logo" src="./assets/Logo.png" alt="">
+                    <h2 class="cta-title">Your next thought, one shortcut away.</h2>
+                    <p class="cta-note">JotDown 2.0 for macOS 14.0 or later.</p>
+                    <a class="shift-btn-style jd-yellow cta-download" href="https://rishisstore.gumroad.com/l/jotdown">
+                        <img class="button-left-icon" src="./assets/icons/apple.logo.svg" alt="">
+                        <span class="button-text">Download for Mac</span>
+                        <img class="button-right-icon" src="./assets/icons/arrow.right.svg" alt="">
+                    </a>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="site-footer">
+            <div class="footer-inner">
+                <div class="footer-columns">
+                    <div class="footer-about">
+                        <div class="footer-brand"><img class="guide-icon" src="./assets/Logo.png" alt=""><span
+                                class="footer-name">JotDown</span></div>
+                        <p class="footer-blurb">A menu bar app for macOS that saves quick notes to Apple Notes. Made by
+                            Rishi Singh.</p>
+                    </div>
+                    <nav class="footer-nav" aria-label="Product">
+                        <p class="footer-heading">Product</p>
+                        <a class="jd-link footer-link" href="#capture">Features</a>
+                        <a class="jd-link footer-link" href="#shortcuts">Keyboard shortcuts</a>
+                        <a class="jd-link footer-link" href="#accessibility">Accessibility</a>
+                        <a class="jd-link footer-link" href="#faq">FAQ</a>
+                    </nav>
+                    <nav class="footer-nav" aria-label="Support">
+                        <p class="footer-heading">Support</p>
+                        <a class="jd-link footer-link" href="mailto:email@rishisingh.in">Contact</a>
+                        <a class="jd-link footer-link" href="./privacy-policy.html">Privacy Policy</a>
+                        <a class="jd-link footer-link" href="https://github.com/rishi-singh26/JotDown">GitHub</a>
+                    </nav>
+                </div>
+                <div class="footer-bottom">
+                    <p class="flush">© 2025-2026 JotDown. All rights reserved.</p>
+                    <p class="flush">Apple Notes is a trademark of Apple Inc. JotDown is not affiliated with Apple.</p>
+                </div>
+            </div>
+        </footer>
+    </div>
 </body>
+
 </html>

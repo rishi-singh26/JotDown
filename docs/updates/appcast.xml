@@ -48,5 +48,18 @@
                 length="2400910"
                 type="application/octet-stream" />
         </item>
+        <item>
+            <title>Version 2.0.0</title>
+            <sparkle:releaseNotesLink>https://jotdown.rishisingh.in/updates/release-notes/2.0.0.html</sparkle:releaseNotesLink>
+            <pubDate>Mon, 21 Dec 2026 14:53:22 +0000</pubDate>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure
+                url="https://jotdown.rishisingh.in/updates/JotDown-2.0.0.zip"
+                sparkle:version="4"
+                sparkle:shortVersionString="2.0.0"
+                sparkle:edSignature="Y9qxe459VKM0mKT/7CrX9RWWJJhOGEPMSDiqaVMEQS2Ow+1GXdDLA3Nu5S9QVbbBUbQgBiHHhfVUhQlOecR/CQ=="
+                length="4078388"
+                type="application/octet-stream" />
+        </item>
     </channel>
 </rss>
