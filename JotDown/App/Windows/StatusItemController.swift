@@ -25,9 +25,12 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         popover.animates = true
         popover.delegate = self
         popover.contentViewController = content
+        content.view.setAccessibilityLabel(AccessibilityText.popupOpened)
 
         if let button = statusItem.button {
             button.image = NSImage(systemSymbolName: "note.text", accessibilityDescription: AppConstants.appName)
+            button.setAccessibilityLabel(AccessibilityText.statusItemLabel)
+            button.setAccessibilityHelp(AccessibilityText.statusItemHelp)
             button.action = #selector(togglePopover)
             button.target = self
         }
@@ -69,6 +72,7 @@ extension StatusItemController {
     func popoverDidShow(_ notification: Notification) {
         dismisser = PopoverDismisser { [weak self] in self?.popover.close() }
         dismisser?.start()
+        NoteNSTextView.focusEditor(in: popover.contentViewController?.view.window)
     }
 
     func popoverDidClose(_ notification: Notification) {

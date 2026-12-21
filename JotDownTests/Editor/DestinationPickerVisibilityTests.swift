@@ -72,6 +72,11 @@ final class DestinationPickerVisibilityTests: XCTestCase {
     func testTheOtherButtonsStayWhenThePickerIsOff() {
         container.settings.showsDestinationInPopup = false
         container.settings.showsDestinationInWindow = false
+        // Send is disabled while there is nothing to send, so it cannot take the focus
+        XCTAssertEqual(controls(inWindow: false), 2, "Open in window and More")
+        XCTAssertEqual(controls(inWindow: true), 2, "Pin and More")
+
+        container.settings.noteText = "something to send"
         XCTAssertEqual(controls(inWindow: false), 3, "Open in window, More and Send")
         XCTAssertEqual(controls(inWindow: true), 3, "Pin, More and Send")
     }

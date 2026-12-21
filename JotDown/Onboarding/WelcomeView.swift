@@ -45,7 +45,8 @@ struct WelcomeView: View {
                 row(
                     icon: "keyboard", tint: Color(hex: 0x8E5CF5),
                     title: "Open it from anywhere",
-                    detail: "Popup \(hotkeyText(.toggleMenuBarPopup)), window \(hotkeyText(.toggleJotDownWindow)). You can change these in Settings."
+                    detail: "Popup \(hotkeyText(.toggleMenuBarPopup)), window \(hotkeyText(.toggleJotDownWindow)). You can change these in Settings.",
+                    spokenDetail: "Popup \(spokenHotkey(.toggleMenuBarPopup)), window \(spokenHotkey(.toggleJotDownWindow)). You can change these in Settings."
                 ) {
                     KeyCaps(shortcut: KeyboardShortcuts.getShortcut(for: .toggleMenuBarPopup))
                 }
@@ -96,6 +97,10 @@ struct WelcomeView: View {
         }
     }
 
+    private func spokenHotkey(_ name: KeyboardShortcuts.Name) -> String {
+        AccessibilityText.spoken(shortcut: KeyboardShortcuts.getShortcut(for: name))
+    }
+
     private func hotkeyText(_ name: KeyboardShortcuts.Name) -> String {
         KeyboardShortcuts.getShortcut(for: name)?.description ?? "(none)"
     }
@@ -120,7 +125,7 @@ struct WelcomeView: View {
     }
 
     private func row<Trailing: View>(
-        icon: String, tint: Color, title: String, detail: String, showsDivider: Bool = true,
+        icon: String, tint: Color, title: String, detail: String, spokenDetail: String? = nil, showsDivider: Bool = true,
         @ViewBuilder trailing: () -> Trailing
     ) -> some View {
         VStack(spacing: 0) {
@@ -132,6 +137,7 @@ struct WelcomeView: View {
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityLabel(spokenDetail ?? detail)
                 }
                 Spacer(minLength: 8)
                 trailing()

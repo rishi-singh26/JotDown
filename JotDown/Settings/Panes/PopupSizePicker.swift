@@ -35,6 +35,7 @@ struct PopupSizePicker: View {
                     Text(settings.popupSize.label)
                         .font(.system(size: 13, weight: .semibold))
                         .monospacedDigit()
+                        .accessibilityLabel("Current size, \(Int(settings.popupSize.width.points)) by \(Int(settings.popupSize.height.points)) points")
                     Spacer()
                     Button("Reset to Default") { settings.resetPopupSize() }
                         .buttonStyle(PillButtonStyle())
@@ -52,7 +53,10 @@ struct PopupSizePicker: View {
             tile(of: choice, isSelected: isSelected)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(Int(choice.width.points)) by \(Int(choice.height.points)) points")
+        .accessibilityLabel(AccessibilityText.popupSize(
+            width: choice.width.rawValue, height: choice.height.rawValue,
+            widthPoints: Int(choice.width.points), heightPoints: Int(choice.height.points)
+        ))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 

@@ -17,6 +17,8 @@ struct NoteTextView: NSViewRepresentable {
     let monospaced: Bool
     /// Height of what floats over the top of the editor; the text starts below it and scrolls beneath it
     var topInset: CGFloat = 0
+    /// What the empty note asks for. The visible prompt is hidden from VoiceOver, which reads this instead
+    var placeholder = ""
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -46,7 +48,7 @@ struct NoteTextView: NSViewRepresentable {
         textView.allowsUndo = true
         textView.drawsBackground = false
         textView.insertionPointColor = Theme.caret
-        textView.setAccessibilityLabel("Note")
+        Self.configureAccessibility(of: textView, placeholder: placeholder)
         textView.delegate = context.coordinator
 
         scrollView.documentView = textView
@@ -65,6 +67,7 @@ struct NoteTextView: NSViewRepresentable {
         let coordinator = context.coordinator
         coordinator.parent = self
         applyTopInset(to: scrollView)
+        Self.configureAccessibility(of: textView, placeholder: placeholder)
 
         // The other editor (popup or window) may have changed the draft, or a save has cleared it
         if textView.string != text, !textView.hasMarkedText() {
@@ -79,6 +82,12 @@ struct NoteTextView: NSViewRepresentable {
         } else if coordinator.appliedStyle != Coordinator.Style(size: fontSize, monospaced: monospaced) {
             coordinator.restyle(textView)
         }
+    }
+
+    static func configureAccessibility(of textView: NSTextView, placeholder: String) {
+        textView.setAccessibilityLabel(AccessibilityText.noteLabel)
+        textView.setAccessibilityHelp(AccessibilityText.noteHelp)
+        textView.setAccessibilityPlaceholderValue(placeholder.isEmpty ? nil : placeholder)
     }
 
     private func applyTopInset(to scrollView: NSScrollView) {
@@ -224,10 +233,34 @@ final class NoteNSTextView: NSTextView {
         DispatchQueue.main.async { [weak self] in
             guard let self, let window = self.window else { return }
             window.makeFirstResponder(self)
+            // VoiceOver stays where it was unless told that the editor took the focus
+            NSAccessibility.post(element: self, notification: .focusedUIElementChanged)
             if !self.hasScrolledToEnd {
                 self.hasScrolledToEnd = true
                 self.scrollRangeToVisible(self.selectedRange())
             }
         }
+    }
+}
+
+extension NoteNSTextView {
+    /// Puts the keyboard and the VoiceOver cursor back in the editor, for example after a banner closed
+    /// and took the button which had them. Returns whether there was an editor
+    @discardableResult
+    static func focusEditor(in window: NSWindow?) -> Bool {
+        guard let window, let editor = window.contentView?.firstDescendant(ofType: NoteNSTextView.self) else { return false }
+        window.makeFirstResponder(editor)
+        NSAccessibility.post(element: editor, notification: .focusedUIElementChanged)
+        return true
+    }
+}
+
+extension NSView {
+    func firstDescendant<T: NSView>(ofType type: T.Type) -> T? {
+        if let match = self as? T { return match }
+        for subview in subviews {
+            if let match = subview.firstDescendant(ofType: type) { return match }
+        }
+        return nil
     }
 }

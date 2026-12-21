@@ -13,7 +13,7 @@ enum MainMenuBuilder {
         let mainMenu = NSMenu()
 
         // App menu
-        let appMenu = addSubmenu(to: mainMenu, title: "")
+        let appMenu = addSubmenu(to: mainMenu, title: AppConstants.appName)
         let aboutItem = NSMenuItem(title: "About \(AppConstants.appName)", action: #selector(AppDelegate.openAboutWindow), keyEquivalent: "")
         aboutItem.target = delegate
         appMenu.addItem(aboutItem)
@@ -21,7 +21,7 @@ enum MainMenuBuilder {
         updatesItem.target = delegate
         appMenu.addItem(updatesItem)
         appMenu.addItem(NSMenuItem.separator())
-        let settingsItem = NSMenuItem(title: "Preferences", action: #selector(AppDelegate.openSettingsWindow), keyEquivalent: ",")
+        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(AppDelegate.openSettingsWindow), keyEquivalent: ",")
         settingsItem.target = delegate
         appMenu.addItem(settingsItem)
         appMenu.addItem(NSMenuItem.separator())
@@ -50,6 +50,11 @@ enum MainMenuBuilder {
         editMenu.addItem(clearDraftItem)
 
         // Window menu
+        let noteMenu = addSubmenu(to: mainMenu, title: "Note")
+        let sendItem = NSMenuItem(title: "Send Note", action: #selector(AppDelegate.sendNote), keyEquivalent: "s")
+        sendItem.target = delegate
+        noteMenu.addItem(sendItem)
+
         let windowMenu = addSubmenu(to: mainMenu, title: "Window")
         windowMenu.addItem(NSMenuItem(title: "Minimize", action: #selector(NSWindow.miniaturize(_:)), keyEquivalent: "m"))
         windowMenu.addItem(NSMenuItem(title: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))

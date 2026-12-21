@@ -25,6 +25,7 @@ struct AboutView: View {
                 Image("AppIconImage")
                     .resizable()
                     .frame(width: 70, height: 70)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(AppConstants.appName)
                         .font(.system(size: 22, weight: .bold))
@@ -40,6 +41,7 @@ struct AboutView: View {
                             .foregroundStyle(Theme.secondaryText)
                     }
                 }
+                .accessibilityElement(children: .combine)
                 Spacer()
             }
             .padding(14)
@@ -53,7 +55,7 @@ struct AboutView: View {
         }
         .confirmationDialog("Open Link?", isPresented: $showLinkOpenConfirmation, actions: {
             Button("Cancel", role: .cancel) {}
-            Button("Yes") {
+            Button(AccessibilityText.openLinkButton) {
                 if let url = URL(string: linkToOpen) {
                     openURL(url)
                 }
@@ -74,12 +76,16 @@ struct AboutView: View {
                     Image(systemName: "arrow.up.right")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Theme.secondaryText)
+                        .accessibilityHidden(true)
                 }
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(title)
+            .accessibilityHint(AccessibilityText.opensInBrowser)
+            .accessibilityAddTraits(.isLink)
             if showsDivider {
                 Rectangle().fill(Theme.separator).frame(height: 1).padding(.horizontal, 14)
             }

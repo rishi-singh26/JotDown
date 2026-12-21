@@ -58,6 +58,44 @@ final class AppDelegateTests: XCTestCase {
         XCTAssertTrue(shared.isEmpty, "A key is used by two menu items: \(shared)")
     }
 
+    // MARK: - VoiceOver
+    func testSendNoteIsInTheMainMenuWithCommandS() throws {
+        let send = try item(titled: "Send Note")
+        XCTAssertEqual(send.keyEquivalent, "s")
+        XCTAssertEqual(send.keyEquivalentModifierMask, [.command])
+        XCTAssertEqual(send.action, #selector(AppDelegate.sendNote))
+        XCTAssertTrue(send.target === delegate)
+    }
+
+    func testTheSettingsItemIsCalledSettings() throws {
+        let settings = try item(titled: "Settings…")
+        XCTAssertEqual(settings.keyEquivalent, ",")
+        XCTAssertNil(menuItems.first { $0.title == "Preferences" })
+    }
+
+    func testTheAppMenuIsNamedAfterTheApp() {
+        XCTAssertEqual(NSApp.mainMenu?.items.first?.submenu?.title, AppConstants.appName)
+    }
+
+    func testTheStatusItemHasANameAndHelpForVoiceOver() {
+        let button = delegate.statusItem.button
+        XCTAssertEqual(button?.accessibilityLabel(), AccessibilityText.statusItemLabel)
+        XCTAssertEqual(button?.accessibilityHelp(), AccessibilityText.statusItemHelp)
+    }
+
+    func testThePopupAndTheWindowHaveNames() {
+        XCTAssertEqual(delegate.popover.contentViewController?.view.accessibilityLabel(), "JotDown popup")
+        delegate.openJotDownWindow()
+        let label = delegate.jotDownWindowController?.window?.contentView?.subviews.first?.accessibilityLabel()
+        XCTAssertEqual(label, "JotDown window")
+    }
+
+    func testSendNoteOnAnEmptyNoteChangesNothing() {
+        delegate.settings.noteText = ""
+        delegate.sendNote()
+        XCTAssertEqual(delegate.settings.noteText, "")
+    }
+
     // MARK: - Launch
     func testStatusItemAndPopoverAreReady() {
         XCTAssertNotNil(delegate.statusItem.button?.image)

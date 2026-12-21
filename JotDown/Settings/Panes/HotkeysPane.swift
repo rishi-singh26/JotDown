@@ -17,9 +17,13 @@ struct HotkeysPane: View {
         SettingsGroup(title: "Hotkeys") {
             SettingsRow(title: "Show or hide the popup") {
                 KeyboardShortcuts.Recorder("", name: .toggleMenuBarPopup)
+                    .accessibilityLabel(AccessibilityText.Hotkey.popup)
+                    .accessibilityHint(AccessibilityText.recorderHint)
             }
             SettingsRow(title: "Open the \(AppConstants.appName) window", showsDivider: false) {
                 KeyboardShortcuts.Recorder("", name: .toggleJotDownWindow)
+                    .accessibilityLabel(AccessibilityText.Hotkey.window)
+                    .accessibilityHint(AccessibilityText.recorderHint)
             }
         }
     }

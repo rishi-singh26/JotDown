@@ -76,7 +76,7 @@ struct AppleNotesPermissionsView: View {
                 .disabled(access.requesting.contains(target) || access.isChecking)
             }
         }
-        .needsAttention(highlighted)
+        .needsAttention(highlighted, label: title)
     }
 }
 

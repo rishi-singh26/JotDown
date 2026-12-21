@@ -127,4 +127,48 @@ final class NoteTextViewTests: XCTestCase {
         // The first line is below the bar: nothing of the document is scrolled past the bar's height
         XCTAssertLessThanOrEqual(scrollView.contentView.bounds.origin.y, -60 + 10 + 1)
     }
+
+    // MARK: - VoiceOver
+    func testTheTextViewIsNamedAndExplained() {
+        let editor = makeEditor("")
+        NoteTextView.configureAccessibility(of: editor.view, placeholder: "Jot something down…")
+        XCTAssertEqual(editor.view.accessibilityLabel(), "Note")
+        XCTAssertEqual(editor.view.accessibilityHelp(), AccessibilityText.noteHelp)
+        XCTAssertEqual(editor.view.accessibilityPlaceholderValue(), "Jot something down…")
+    }
+
+    func testThePlaceholderFollowsTheEditor() {
+        let editor = makeEditor("")
+        NoteTextView.configureAccessibility(of: editor.view, placeholder: "Jot something down…")
+        NoteTextView.configureAccessibility(of: editor.view, placeholder: "Sent. What's next?")
+        XCTAssertEqual(editor.view.accessibilityPlaceholderValue(), "Sent. What's next?")
+        NoteTextView.configureAccessibility(of: editor.view, placeholder: "")
+        XCTAssertNil(editor.view.accessibilityPlaceholderValue())
+    }
+
+    func testFocusReturnsToTheEditorInAWindow() throws {
+        let editor = makeEditor("note")
+        let other = NSTextField(frame: NSRect(x: 0, y: 0, width: 100, height: 20))
+        let content = NSView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+        let nested = NSView(frame: content.bounds)
+        nested.addSubview(editor.view)
+        content.addSubview(other)
+        content.addSubview(nested)
+        let window = NSWindow(contentRect: content.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = content
+        window.makeFirstResponder(other)
+        defer { window.close() }
+
+        XCTAssertTrue(NoteNSTextView.focusEditor(in: window))
+        XCTAssertTrue(window.firstResponder === editor.view)
+    }
+
+    func testFocusNeedsAnEditor() {
+        XCTAssertFalse(NoteNSTextView.focusEditor(in: nil))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 100, height: 100), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        XCTAssertFalse(NoteNSTextView.focusEditor(in: window))
+    }
 }

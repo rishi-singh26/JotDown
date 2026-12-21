@@ -69,8 +69,18 @@ extension EnvironmentValues {
 
 extension View {
     /// Marks a row which the user was sent to the settings to fix
-    func needsAttention(_ isOn: Bool) -> some View {
-        background {
+    func needsAttention(_ isOn: Bool, label: String = "") -> some View {
+        modifier(NeedsAttention(isOn: isOn, label: label))
+    }
+}
+
+private struct NeedsAttention: ViewModifier {
+    let isOn: Bool
+    let label: String
+    var announcer: any Announcing = SystemAnnouncer()
+
+    func body(content: Content) -> some View {
+        content.background {
             if isOn {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(Theme.statusOrange.opacity(0.12))
@@ -79,6 +89,14 @@ extension View {
                     .accessibilityHidden(true)
             }
         }
-        .accessibilityHint(isOn ? "Needs your attention" : "")
+        .accessibilityHint(isOn ? AccessibilityText.needsAttention : "")
+        // The user was sent here to fix this row; say so, as VoiceOver is not looking at it
+        .onAppear { speak() }
+        .onChange(of: isOn) { _, _ in speak() }
+    }
+
+    private func speak() {
+        guard isOn else { return }
+        announcer.announce(AccessibilityText.needsAttention(row: label))
     }
 }

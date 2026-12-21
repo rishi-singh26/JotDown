@@ -50,6 +50,7 @@ struct EditorBannerView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.secondaryText)
             }
+            .accessibilityElement(children: .combine)
             .frame(maxWidth: .infinity, alignment: .leading)
             if let secondary = banner.secondaryTitle, let secondaryAction = banner.secondaryAction {
                 Button(secondary, action: secondaryAction).buttonStyle(PillButtonStyle())

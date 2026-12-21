@@ -73,6 +73,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         container.editor.copyNote()
     }
 
+    /// ⌘S. Works on an empty note too, where the editor says there is nothing to send
+    @objc func sendNote() {
+        // Text still being composed (input method) belongs to the note
+        NSApp.sendAction(#selector(NoteNSTextView.commitComposition), to: nil, from: nil)
+        let editor = container.editor
+        Task { await editor.save() }
+    }
+
     @objc func clearDraft() {
         container.editor.requestClearDraft()
     }

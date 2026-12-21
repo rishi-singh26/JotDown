@@ -25,6 +25,7 @@ final class NoteWindowController: NSWindowController, NSWindowDelegate {
 
         let window = NSWindow(contentViewController: content)
         window.title = AppConstants.appName
+        content.view.setAccessibilityLabel(AccessibilityText.windowLabel)
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true

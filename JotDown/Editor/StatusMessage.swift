@@ -33,6 +33,15 @@ enum StatusMessage: Equatable {
         }
     }
 
+    /// What is said to VoiceOver users when the message appears. Nothing for the everyday ones which
+    /// follow every key press
+    var announcement: String? {
+        switch self {
+        case .readyToWrite, .typing: nil
+        default: text
+        }
+    }
+
     var color: Color {
         switch self {
         case .readyToWrite: Theme.secondaryText
